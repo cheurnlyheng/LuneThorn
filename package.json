@@ -1,0 +1,54 @@
+{
+  "name": "lunethorn",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "art": "node scripts/art/render.mjs",
+    "fixtures": "node scripts/fixtures.mjs && node scripts/sounds.mjs",
+    "dev": "npm run fixtures && next dev --webpack -H 127.0.0.1 -p 3001",
+    "build": "npm run fixtures && next build --webpack && node scripts/precache.mjs",
+    "start": "node scripts/serve.mjs",
+    "phone": "node scripts/serve.mjs --phone",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "test:browser": "playwright test",
+    "test:soak": "node tests/playback-soak.mjs",
+    "format": "prettier --write src scripts tests functions *.ts *.mjs package.json tsconfig.json public/manifest.webmanifest",
+    "owner": "node scripts/owner.mjs",
+    "review": "node scripts/review.mjs",
+    "test:owner": "node tests/owner.mjs",
+    "test:a11y": "node tests/accessibility.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "^6.0.1",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@supabase/supabase-js": "^2.121.0",
+    "idb": "^8.0.4",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "node-forge": "^1.4.6",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}
