@@ -51,7 +51,7 @@ function Audition({ item }: { item: Sound }) {
           ? (await supabase.auth.getSession()).data.session?.access_token
           : localStorage.getItem("lt:session");
         const result = await fetch(item.files[0], {
-          headers: { Authorization: "Bearer " + token },
+          headers: token ? { Authorization: "Bearer " + token } : {},
         });
         if (!result.ok) return;
         const pcm = await result.arrayBuffer();

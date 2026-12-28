@@ -1,4 +1,4 @@
-import { api, ApiError, supabase } from "../lib/client";
+import { api, ApiError, supabase, hosted } from "../lib/client";
 import {
   empty,
   importGuest,
@@ -85,6 +85,7 @@ export async function boot() {
   // A local guest has no remote session to restore. Read IndexedDB first.
   if (
     !supabase &&
+    !hosted &&
     !localStorage.getItem("lt:session") &&
     !localStorage.getItem("lt:owner")
   ) {
@@ -131,11 +132,12 @@ export async function authenticate(
     }
     await boot();
   } else {
-    const result = await api<{ session: string; user: User }>(
+    const result = await api<{ session?: string; user: User }>(
       signup ? "signup" : "login",
       { email, password },
     );
-    localStorage.setItem("lt:session", result.session);
+    if (!hosted && result.session)
+      localStorage.setItem("lt:session", result.session);
     await enter(result.user);
   }
 }

@@ -23,12 +23,15 @@
     "test:a11y": "node tests/accessibility.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@fontsource-variable/cormorant-garamond": "^6.0.1",
     "@fontsource-variable/manrope": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
+    "better-auth": "^1.7.32",
     "idb": "^8.0.4",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7",

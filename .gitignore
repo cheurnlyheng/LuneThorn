@@ -18,3 +18,4 @@ release/
 public/sounds/
 .dev.vars*
 .wrangler/
+.vercel/

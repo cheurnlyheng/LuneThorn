@@ -1,0 +1,8 @@
+*
+!package.json
+!package-lock.json
+!server/
+!src/
+src/*
+!src/backend/
+!src/lib/

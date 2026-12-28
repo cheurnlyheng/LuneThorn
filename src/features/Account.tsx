@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Dialog } from "../components/Dialog";
-import { api, supabase } from "../lib/client";
+import { api, supabase, hosted } from "../lib/client";
 import { authenticate, signOut, sync } from "../stores/sync";
 import { read, write, lib, updateLibrary, useLibrary } from "../stores/library";
 import { notify } from "../stores/studio";
@@ -22,8 +22,11 @@ export function Share({ link, close }: { link: string; close: () => void }) {
   return (
     <Dialog title="Share a copy" close={close}>
       <p>
-        Anyone with this link can listen to this snapshot. Revoke it in Profile.
-        Guest controls are lost if you clear browser storage.
+        {hosted
+          ? "Preview access is required to listen."
+          : "Anyone with this link can listen to this snapshot."}{" "}
+        Revoke it in Profile. Guest controls are lost if you clear browser
+        storage.
       </p>
       <input
         aria-label="Share link"
@@ -86,9 +89,11 @@ export function Account({ cache }: { cache: string }) {
         {guest ? (
           <>
             <p>
-              {supabase
-                ? "Sign in to sync your saved mixes and favorites."
-                : "Sync through this laptop with a test email and a unique password. You can also keep listening as a guest."}
+              {hosted
+                ? "Private preview. Use a test email and a unique password. Email confirmation and recovery are unavailable."
+                : supabase
+                  ? "Sign in to sync your saved mixes and favorites."
+                  : "Sync through this laptop with a test email and a unique password. You can also keep listening as a guest."}
             </p>
             <form
               className="stack"
@@ -194,8 +199,8 @@ export function Account({ cache }: { cache: string }) {
         </label>
         <small>App files · {cache}</small>
         <p>
-          Local preview collection. Background playback still needs phone
-          testing.
+          {hosted ? "Private preview." : "Local preview collection."} Background
+          playback still needs phone testing.
         </p>
         <a href="/lab" className="accent">
           Open playback lab ↗
