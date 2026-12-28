@@ -31,16 +31,25 @@
   align-items: center;
   position: relative;
 }
-.sound-search svg {
+.sound-search > svg {
   position: absolute;
   left: 13px;
   color: var(--dim);
 }
 .app .sound-search input[type="search"] {
   background: #161722;
-  padding-left: 39px;
+  padding-inline: 39px 44px;
   width: 100%;
   font-size: 15px;
+}
+.sound-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.sound-search button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: var(--dim);
 }
 .app .picker select {
   background: transparent;
@@ -199,7 +208,76 @@
   min-height: 0;
   gap: 10px;
 }
+.sheet:has(.picker) {
+  max-height: 90dvh;
+}
+@media (max-height: 490px) and (min-width: 500px) {
+  .sheet:has(.picker) {
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+  .sheet .picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+  .sheet .picker:has(> small) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .sheet .picker > small,
+  .sheet .sound-list {
+    grid-column: 1 / -1;
+  }
+  .sheet .picker select {
+    min-width: 0;
+  }
+}
+.sound-group {
+  --group-bg: var(--panel);
+}
+.studio aside .sound-group {
+  --group-bg: var(--night);
+}
+.sound-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 40px;
+  background: var(--group-bg);
+  padding-block: 6px;
+}
+.app .sound-heading h3 {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 680;
+  color: var(--slider, var(--lav));
+  overflow-wrap: anywhere;
+}
+.sound-heading::before {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--edge);
+  order: 1;
+}
+.sound-heading span {
+  order: 2;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sound-group + .sound-group {
+  margin-top: 12px;
+}
+.sound-group .sound-row:last-child {
+  border-bottom: 0;
+}
 .sound-list {
+  scroll-padding-top: 42px;
   overflow: auto;
   min-height: 0;
   max-height: 65dvh;

@@ -41,6 +41,7 @@ export function Studio() {
   const libraryPanel = useRef<HTMLElement>(null);
   const addSound = useRef<HTMLButtonElement>(null);
   const {
+    ready,
     savedId: draftId,
     stopped,
     addedId,
@@ -77,7 +78,7 @@ export function Studio() {
   const allPlaying = playing && !stopped.length;
   const selected = mix.layers.find((l) => l.id === modal);
   return (
-    <div className="studio">
+    <div className="studio" inert={!ready} aria-busy={!ready}>
       <aside className="stack" ref={libraryPanel}>
         <button
           className="solid skip-catalog"
@@ -299,12 +300,11 @@ export function Studio() {
               e.preventDefault();
               if (!name.trim()) return;
               const m = { ...get().mix, name: name.trim() };
-              edit(m);
               if (modal === "save") {
                 const id = savedId || crypto.randomUUID();
+                edit(m, id);
                 void saveMix(m, id);
-                set({ savedId: id });
-              }
+              } else edit(m);
               close();
             }}
           >
@@ -332,9 +332,8 @@ export function Studio() {
               onClick={() => {
                 const m = { ...get().mix, name: name.trim() },
                   id = crypto.randomUUID();
-                edit(m);
+                edit(m, id);
                 void saveMix(m, id);
-                set({ savedId: id });
                 close();
               }}
             >

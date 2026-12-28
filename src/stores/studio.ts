@@ -65,7 +65,13 @@ export function restore() {
   if (get().ready) return;
   try {
     const data = localStorage.getItem("lt:draft");
-    if (data) set({ mix: migrate(JSON.parse(data)) });
+    if (data) {
+      const value = JSON.parse(data);
+      // Older drafts stored the mix directly, without its library reference.
+      if (typeof value?.savedId === "string" && value.mix)
+        set({ mix: migrate(value.mix), savedId: value.savedId });
+      else set({ mix: migrate(value) });
+    }
   } catch {
     notify("Could not restore your draft.");
   }
@@ -73,7 +79,11 @@ export function restore() {
 }
 function persist(mix: Mix) {
   try {
-    localStorage.setItem("lt:draft", JSON.stringify(mix));
+    const { savedId } = get();
+    localStorage.setItem(
+      "lt:draft",
+      JSON.stringify(savedId ? { mix, savedId } : mix),
+    );
   } catch {
     notify("Draft storage is full.");
   }
@@ -84,8 +94,12 @@ function audibleMix() {
     ? { ...mix, layers: mix.layers.filter((l) => !stopped.includes(l.id)) }
     : mix;
 }
-export function edit(mix: Mix) {
-  set({ mix, ...(get().undoClear ? { notice: "", undoClear: false } : {}) });
+export function edit(mix: Mix, savedId = get().savedId) {
+  set({
+    mix,
+    savedId,
+    ...(get().undoClear ? { notice: "", undoClear: false } : {}),
+  });
   persist(mix);
   player.sync(audibleMix());
 }

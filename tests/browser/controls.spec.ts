@@ -122,6 +122,30 @@ test.describe("Studio listening", () => {
   const audible = (page: Page) =>
     page.evaluate(() => Reflect.get(window, "hasSignal")?.() ?? false);
 
+  test("every built-in sound produces an audio signal in preview without adding a layer", async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+
+    await btn(page, "Add").click();
+    const dialog = page.getByRole("dialog");
+    const rows = dialog.locator(".sound-row");
+    await expect(rows).toHaveCount(60);
+    const original = await draft(page);
+    for (const row of await rows.all()) {
+      const play = row.getByRole("button", { name: /^Preview / });
+      const title = await play.getAttribute("title");
+      await test.step(title ?? "Preview sound", async () => {
+        await play.click();
+        await expect.poll(() => audible(page), { timeout: 4000 }).toBe(true);
+        await row.getByRole("button", { name: /^Stop preview / }).click();
+        await expect.poll(() => audible(page)).toBe(false);
+      });
+    }
+    await btn(page, "Close").click();
+    expect(await draft(page)).toBe(original);
+    await expect(page.locator("article.layer")).toHaveCount(3);
+  });
   test("download, preview offline without adding, play just one layer, then remove it", async ({
     page,
     context,

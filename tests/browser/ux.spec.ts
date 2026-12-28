@@ -98,8 +98,10 @@ test("the editor keeps Apply and Close reachable in short portrait and landscape
   page,
 }) => {
   await page.goto("/studio");
+  await expect(page.locator(".studio")).toHaveAttribute("aria-busy", "false");
   const edit = button(page, "Edit Distant rumble");
   await edit.focus();
+  await expect(edit).toBeFocused();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
   const apply = button(page, "Apply changes");

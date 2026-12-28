@@ -27,6 +27,7 @@ export function Library() {
   const draft = useStudio((s) => s.mix);
   const playing = useStudio((s) => s.playing);
   const { saved, ready, progress, errors } = useDownloads();
+  const offlineCount = Object.keys(saved).length;
   const [online, onlineNow] = useState(true);
   useEffect(() => {
     const refresh = () => {
@@ -211,7 +212,7 @@ export function Library() {
         <div className="box narrow stack">
           <h2>Offline sounds</h2>
           <p>
-            {Object.keys(saved).length} sounds ·{" "}
+            {offlineCount} {offlineCount === 1 ? "sound" : "sounds"} ·{" "}
             {(Object.values(saved).reduce((a, b) => a + b, 0) / 1e6).toFixed(2)}{" "}
             MB on this device. Download more in Studio.
           </p>
@@ -241,7 +242,9 @@ export function Library() {
   );
 }
 export function Shared() {
-  const loaded = useLibrary((s) => s.loaded);
+  const { loaded, data } = useLibrary();
+  const current = useStudio((s) => s.mix);
+  const playing = useStudio((s) => s.playing);
   const [mix, load] = useState<Mix>(),
     [error, fail] = useState("");
   useEffect(() => {
@@ -268,6 +271,13 @@ export function Shared() {
       window.removeEventListener("hashchange", resolve);
     };
   }, []);
+  const selected = mix === current;
+  const snapshot = JSON.stringify(mix);
+  const saved =
+    mix &&
+    data.items.some(
+      (item) => !item.deleted && JSON.stringify(item.mix) === snapshot,
+    );
   return mix ? (
     <div className="stack narrow">
       <div className="cover">
@@ -285,25 +295,33 @@ export function Shared() {
         ))}
       </ul>
       <div className="row flow">
-        <button className="solid" onClick={() => selectMix(mix)}>
-          <Play />
-          Play mix
+        <button
+          className="solid"
+          onClick={() => (selected ? toggle() : selectMix(mix))}
+        >
+          {selected && playing ? (
+            <>
+              <Pause />
+              Pause mix
+            </>
+          ) : (
+            <>
+              <Play />
+              Play mix
+            </>
+          )}
         </button>
         <button
           className="soft"
           onClick={() => {
-            if (
-              !useStudio.getState().playing ||
-              useStudio.getState().mix !== mix
-            )
-              selectMix(mix, false);
+            if (!selected) selectMix(mix, false);
             go("/studio");
           }}
         >
           Customize
         </button>
-        <button disabled={!loaded} onClick={() => void saveMix(mix)}>
-          Save a copy
+        <button disabled={!loaded || saved} onClick={() => void saveMix(mix)}>
+          {saved ? "Saved to My Library" : "Save a copy"}
         </button>
       </div>
     </div>

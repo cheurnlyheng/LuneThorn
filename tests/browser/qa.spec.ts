@@ -90,7 +90,7 @@ test("favorite sounds, scenes and motion preference survive reload and can be re
   await button(page, "Favorite scene The Sleeping Dragon").click();
   await page.reload();
   await button(page, "Favorites").click();
-  await expect(page.getByText("No matching sounds.")).toBeVisible();
+  await expect(page.getByText("No favorite sounds yet.")).toBeVisible();
   await expect(page.locator(".card")).toHaveCount(0);
 });
 test("layer ranges stay ordered, Escape cancels and Apply persists after reload", async ({
