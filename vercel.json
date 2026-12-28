@@ -5,10 +5,7 @@
   "buildCommand": "NEXT_PUBLIC_LUNETHORN_HOSTED=1 npm run build",
   "outputDirectory": "release",
   "git": {
-    "deploymentEnabled": {
-      "main": false,
-      "staging": true
-    }
+    "deploymentEnabled": false
   },
   "cleanUrls": true,
   "rewrites": [

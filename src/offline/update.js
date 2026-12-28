@@ -1,6 +1,6 @@
-// /lab.html is outside the app shell's /lab cache key. Keep the updater
-// independent of React so a stale tab can recover even if a chunk is gone.
-if (location.search === "?update") {
+// /update stays outside the app shell, including on hosts with clean URLs.
+// Keep /lab.html?update working for existing local installations.
+if (location.pathname === "/update" || location.search === "?update") {
   window.addEventListener("load", () => {
     const dialog = document.createElement("dialog");
     dialog.style.cssText =

@@ -202,6 +202,11 @@ export function Account({ cache }: { cache: string }) {
           {hosted ? "Private preview." : "Local preview collection."} Background
           playback still needs phone testing.
         </p>
+        {hosted && (
+          <a href="/update" className="accent">
+            Check for updates
+          </a>
+        )}
         <a href="/lab" className="accent">
           Open playback lab ↗
         </a>

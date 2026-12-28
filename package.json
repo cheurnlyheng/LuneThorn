@@ -19,6 +19,7 @@
     "format": "prettier --write src scripts tests functions *.ts *.mjs package.json tsconfig.json public/manifest.webmanifest",
     "owner": "node scripts/owner.mjs",
     "review": "node scripts/review.mjs",
+    "test:hosted-account": "node tests/hosted-account.mjs",
     "test:owner": "node tests/owner.mjs",
     "test:a11y": "node tests/accessibility.mjs"
   },

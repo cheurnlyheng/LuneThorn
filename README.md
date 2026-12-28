@@ -1,6 +1,6 @@
 # Lunethorn
 
-Mobile-first ambient mixer for Windows and phones. The current build is a **local release candidate** based on [Lunethorn.md](Lunethorn.md). The initial comparison screen is at [Playback lab](http://127.0.0.1:3000/lab). The main app opens on Home. No public site, paid services or external accounts were created.
+Mobile-first ambient mixer for Windows and phones. The [private preview](https://lunethorn-git-staging-lameizanakis-projects.vercel.app/) uses Vercel and Railway. See [deployment and hosted admin access](docs/deployment.md), the [project plan](Lunethorn.md) and the [local playback lab](http://127.0.0.1:3000/lab). The instructions below cover the separate local test environment.
 
 **Locked-screen reliability remains unresolved.** See [Playwright QA and fixes](docs/qa.md), [release checks](docs/release.md), [phone evidence and listening checklist](docs/playback-tests.md) and [audio sources](docs/sources.md).
 
@@ -94,7 +94,7 @@ Reload [Admin](http://127.0.0.1:3000/admin) while signed in. This command binds 
 
 Keep original masters privately. The importer accepts browser-decodable audio up to 32 MB and 60 seconds per source. Batch imports make one draft per file using the same rights declaration. Use separate batches for different rights. Preview, check permissions and publish. A replacement creates a new version. The scene editor uses your current Studio layers. Retiring a referenced sound first requires replacing it in affected scenes. Listener uploads are disabled.
 
-Local accounts, private source metadata, published upload versions and snapshots are stored under `%LOCALAPPDATA%\Lunethorn\local-test`. Browser downloads, history and local drafts stay in the browser. The test API is intended for a trusted private network. See [hosted configuration](docs/hosting.md) before any deployment.
+Local accounts, private source metadata, published upload versions and snapshots are stored under `%LOCALAPPDATA%\Lunethorn\local-test`. Browser downloads, history and local drafts stay in the browser. The test API is intended for a trusted private network. See [hosted configuration](docs/deployment.md) before any deployment.
 
 ## Phase 0 comparison at /lab
 

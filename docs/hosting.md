@@ -1,4 +1,6 @@
-# Hosted configuration for later review
+# Archived Cloudflare and Supabase proposal
+
+The [active staging deployment](deployment.md) uses Vercel and Railway. This earlier proposal describes the alternative implementation.
 
 No site or hosted resource was provisioned. The local build uses the Node API in `scripts/api.mjs` and a laptop SQLite database. This lets the owner test sign-in, guest merging, sync, sharing and access controls on a private network without provisioning services. Local accounts are for tests, have a seven-day session and do not confirm email. Do not reuse a personal password.
 

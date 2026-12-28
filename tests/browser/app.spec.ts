@@ -55,7 +55,7 @@ test("app update preserves the library and downloaded recordings", async ({
   await nav(page, "My Library");
   await button(page, "Download mix").click();
   await expect(page.getByText(/layers · Offline ready/)).toBeVisible();
-  await page.goto("/lab.html?update");
+  await page.goto("/update");
   await button(page, "Update and open Home").click();
   await expect(button(page, "Listen to rain")).toBeVisible();
   await nav(page, "My Library");

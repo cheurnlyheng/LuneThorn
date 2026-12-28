@@ -61,6 +61,13 @@ writeFileSync(
       "</script></body>",
   ),
 );
+// Do not precache this recovery page. It must work even if stale chunks fail.
+writeFileSync(
+  "release/update.html",
+  '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Update Lunethorn</title><body style="background:#0d0e1a"><script>' +
+    updater.replace("__RELEASE__", cache) +
+    "</script></body></html>",
+);
 const sizes = Object.fromEntries(
   urls
     .filter((url) => url.endsWith(".pcm"))
