@@ -1,3 +1,4 @@
+import { joinToContinue } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -16,7 +17,7 @@ test("find a sound without its accent, favorite it and add it from the library",
   await tap(page, "Add");
   await page.getByRole("searchbox").fill("  CAFE   mur ");
   await tap(page, "Favorite Café murmur");
-  await tap(page, "Close");
+  await joinToContinue(page);
   await library(page);
   await tap(page, "Favorites");
   await expect(section(page, "Indoors")).toBeVisible();
@@ -29,6 +30,7 @@ test("after a reload update the same mix, save a copy and keep both versions", a
   page,
 }) => {
   await tap(page, "Save");
+  await joinToContinue(page);
   await page.getByLabel("Mix name").fill("Storm");
   await tap(page, "Save mix");
   await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
@@ -136,7 +138,7 @@ test("unfavorite the last sound, then find it again through Studio", async ({
 }) => {
   await tap(page, "Add");
   await tap(page, "Favorite Window rain");
-  await tap(page, "Close");
+  await joinToContinue(page);
   await library(page);
   await tap(page, "Favorites");
   await expect(section(page, "Rain")).toBeVisible();
@@ -165,6 +167,7 @@ test("a shared mix can be paused, saved once, reopened and customized", async ({
     await expect(button(page, "Pause")).toBeVisible();
   }
   await tap(page, "Save a copy");
+  await joinToContinue(page);
   await expect(button(page, "Saved to My Library")).toBeDisabled();
   await expect(
     page.getByText("Mix saved to My Library.", { exact: true }),
@@ -182,7 +185,7 @@ test("Favorites searches both collections above the results, and the footer stay
 }) => {
   await tap(page, "Add");
   await tap(page, "Favorite Window rain");
-  await tap(page, "Close");
+  await joinToContinue(page);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await tap(page, "Favorite scene The Sleeping Dragon");
   if (await page.evaluate(() => typeof AudioContext === "function")) {

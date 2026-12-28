@@ -20,9 +20,10 @@ export function useAppPath() {
   );
   return path.replace(/\/$|\.html$/, "") || "/";
 }
-export function go(path: string) {
-  if (location.pathname !== path) {
-    window.history.pushState(null, "", path);
+export function go(path: string, replace = false) {
+  if (location.pathname !== path || replace) {
+    if (replace) window.history.replaceState(null, "", path);
+    else window.history.pushState(null, "", path);
     window.dispatchEvent(new Event("lunethorn:navigate"));
   }
   window.scrollTo(0, 0);

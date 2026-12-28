@@ -18,6 +18,7 @@ import { mixSchema, type Mix } from "../lib/mix";
 import { api } from "../lib/client";
 import { useLibrary, updateLibrary, saveMix } from "../stores/library";
 import { sync } from "../stores/sync";
+import { requireAccount, takeResume } from "./accountAction";
 import { selectMix, toggle, useStudio } from "../stores/studio";
 import { Picker } from "./studio/Picker";
 import { Cards } from "./Home";
@@ -86,7 +87,7 @@ function Favorites() {
 }
 export function Library() {
   const [tab, choose] = useState("Mixes");
-  const { data, status, recent, loaded } = useLibrary();
+  const { data, status, recent, loaded, owner } = useLibrary();
   const current = useStudio((s) => s.savedId);
   const draft = useStudio((s) => s.mix);
   const playing = useStudio((s) => s.playing);
@@ -140,10 +141,15 @@ export function Library() {
             <Bookmark size={28} />
             <h2>Your collection starts here</h2>
             <p>
-              Save a mix in Studio, then download it here for offline listening.
+              {owner === "guest"
+                ? "Sign in or create an account to save mixes and favorites."
+                : "Save a mix in Studio, then download it here for offline listening."}
             </p>
-            <button className="solid" onClick={() => go("/studio")}>
-              Open Studio
+            <button
+              className="solid"
+              onClick={() => go(owner === "guest" ? "/profile" : "/studio")}
+            >
+              {owner === "guest" ? "Sign in or create account" : "Open Studio"}
             </button>
           </div>
         ) : (
@@ -297,9 +303,12 @@ export function Shared() {
   const { loaded, data } = useLibrary();
   const current = useStudio((s) => s.mix);
   const playing = useStudio((s) => s.playing);
+  const [copyToken, setCopyToken] = useState<string>();
   const [mix, load] = useState<Mix>(),
     [error, fail] = useState("");
   useEffect(() => {
+    const action = takeResume("copy");
+    if (action?.kind === "copy") setCopyToken(action.token);
     let generation = 0;
     const resolve = () => {
       const current = ++generation;
@@ -330,6 +339,11 @@ export function Shared() {
     data.items.some(
       (item) => !item.deleted && JSON.stringify(item.mix) === snapshot,
     );
+  useEffect(() => {
+    if (!copyToken || (!mix && !error)) return;
+    setCopyToken(undefined);
+    if (location.hash === "#" + copyToken && mix && !saved) void saveMix(mix);
+  }, [mix, saved, error, copyToken]);
   return mix ? (
     <div className="stack narrow">
       <div className="cover">
@@ -372,7 +386,13 @@ export function Shared() {
         >
           Customize
         </button>
-        <button disabled={!loaded || saved} onClick={() => void saveMix(mix)}>
+        <button
+          disabled={!loaded || saved}
+          onClick={() => {
+            if (requireAccount({ kind: "copy", token: location.hash.slice(1) }))
+              void saveMix(mix);
+          }}
+        >
           {saved ? "Saved to My Library" : "Save a copy"}
         </button>
       </div>

@@ -7,6 +7,14 @@ import {
   type Challenge,
 } from "./PasswordForms";
 import { Dialog } from "../components/Dialog";
+import { go } from "../components/navigation";
+import {
+  beforeGoogle,
+  destination,
+  resumeAction,
+  takeAccountAction,
+  type AccountAction,
+} from "./accountAction";
 import { api, supabase, hosted } from "../lib/client";
 import { authenticate, signOut, sync } from "../stores/sync";
 import { read, write, lib, updateLibrary, useLibrary } from "../stores/library";
@@ -59,6 +67,17 @@ export function Account({ cache }: { cache: string }) {
   const { owner, data, email, admin, status, loaded } = useLibrary(),
     guest = owner === "guest";
   const [options, configure] = useState({ google: false, recovery: false });
+  const [action, setAction] = useState<AccountAction>();
+  useEffect(() => {
+    const request = takeAccountAction();
+    if (request) setAction(request);
+  }, []);
+  useEffect(() => {
+    if (action && !guest && (status === "Saved" || status === "Retry")) {
+      setAction(undefined);
+      resumeAction(action);
+    }
+  }, [action, guest, status]);
   const [flow, open] = useState<Challenge>(),
     [notice, tell] = useState("");
   useEffect(() => {
@@ -111,7 +130,13 @@ export function Account({ cache }: { cache: string }) {
   }
   return (
     <div className="stack narrow profile">
-      <h1>Profile</h1>
+      <h1>
+        {action
+          ? action.kind === "favorite"
+            ? "Add to favorites"
+            : "Save to My Library"
+          : "Profile"}
+      </h1>
       {notice && <p role="status">{notice}</p>}
       {flow ? (
         <PasswordFlow
@@ -124,17 +149,21 @@ export function Account({ cache }: { cache: string }) {
         />
       ) : (
         <div className="box stack">
-          <h2>
-            {guest ? (join ? "Create an account" : "Sync your library") : email}
-          </h2>
+          <h2>{guest ? (join ? "Create an account" : "Sign in") : email}</h2>
           {guest ? (
             <>
               <p>
-                {hosted
-                  ? "Save your mixes and favorites across devices. You can also listen as a guest."
-                  : supabase
-                    ? "Sign in to sync your saved mixes and favorites."
-                    : "Sync through this laptop with a test email and a unique password. You can also keep listening as a guest."}
+                {action
+                  ? action.kind === "favorite"
+                    ? `Sign in or create an account to add “${action.name}” to your favorites.`
+                    : action.kind === "copy"
+                      ? "Sign in or create an account to save a copy of this shared mix."
+                      : "Sign in or create an account to save your mix. Your draft will be waiting in Studio."
+                  : hosted
+                    ? "Save your mixes and favorites across devices. You can also listen as a guest."
+                    : supabase
+                      ? "Sign in to sync your saved mixes and favorites."
+                      : "Sync through this laptop with a test email and a unique password. You can also keep listening as a guest."}
               </p>
               <form
                 className="stack"
@@ -218,6 +247,7 @@ export function Account({ cache }: { cache: string }) {
                   onClick={() =>
                     void run(async () => {
                       const { url } = await api<{ url: string }>("google");
+                      beforeGoogle(action);
                       location.assign(url);
                     })
                   }
@@ -230,6 +260,7 @@ export function Account({ cache }: { cache: string }) {
                   className="soft"
                   onClick={() =>
                     void run(async () => {
+                      beforeGoogle(action);
                       const { error } = await supabase!.auth.signInWithOAuth({
                         provider: "google",
                         options: { redirectTo: location.origin + "/profile" },
@@ -288,55 +319,66 @@ export function Account({ cache }: { cache: string }) {
           )}
         </div>
       )}
-      <div className="box stack">
-        <h2>Preferences</h2>
-        <label className="row min-h-11 cursor-pointer">
-          <input
-            type="checkbox"
-            disabled={!loaded}
-            checked={data.reduced}
-            onChange={(e) =>
-              void updateLibrary({ ...data, reduced: e.target.checked })
-            }
-          />
-          Reduce motion
-        </label>
-        <small>App files · {cache}</small>
-        <p>Background playback still needs phone testing.</p>
-        {hosted && (
-          <a href="/update" className="accent">
-            Check for updates
-          </a>
-        )}
-        <a href="/lab" className="accent">
-          Open playback lab ↗
-        </a>
-      </div>
-      <div className="box stack">
-        <h2>Shared links</h2>
-        {!links.length && <p>No active links on this profile.</p>}
-        {links.map((l) => (
-          <div className="row between" key={l.token}>
-            <a className="accent" href={"/mix/#" + l.token}>
-              {l.name}
+      {action ? (
+        <button
+          className="accent"
+          onClick={() => go(destination(action), true)}
+        >
+          Continue as guest
+        </button>
+      ) : (
+        <>
+          <div className="box stack">
+            <h2>Preferences</h2>
+            <label className="row min-h-11 cursor-pointer">
+              <input
+                type="checkbox"
+                disabled={!loaded}
+                checked={data.reduced}
+                onChange={(e) =>
+                  void updateLibrary({ ...data, reduced: e.target.checked })
+                }
+              />
+              Reduce motion
+            </label>
+            <small>App files · {cache}</small>
+            <p>Background playback still needs phone testing.</p>
+            {hosted && (
+              <a href="/update" className="accent">
+                Check for updates
+              </a>
+            )}
+            <a href="/lab" className="accent">
+              Open playback lab ↗
             </a>
-            <button
-              className="danger"
-              onClick={() =>
-                void run(async () => {
-                  await api("revoke", l);
-                  const rest = links.filter((x) => x.token !== l.token);
-                  show(rest);
-                  if (guest) await write("guest-links", rest);
-                  notify("Link revoked.");
-                })
-              }
-            >
-              Revoke
-            </button>
           </div>
-        ))}
-      </div>
+          <div className="box stack">
+            <h2>Shared links</h2>
+            {!links.length && <p>No active links on this profile.</p>}
+            {links.map((l) => (
+              <div className="row between" key={l.token}>
+                <a className="accent" href={"/mix/#" + l.token}>
+                  {l.name}
+                </a>
+                <button
+                  className="danger"
+                  onClick={() =>
+                    void run(async () => {
+                      await api("revoke", l);
+                      const rest = links.filter((x) => x.token !== l.token);
+                      show(rest);
+                      if (guest) await write("guest-links", rest);
+                      notify("Link revoked.");
+                    })
+                  }
+                >
+                  Revoke
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

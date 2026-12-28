@@ -1,3 +1,4 @@
+import { joinToContinue } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -6,6 +7,7 @@ test("a saved cover survives reload but stays out of public links", async ({
 }) => {
   await page.goto("/studio");
   await btn(page, "Save").click();
+  await joinToContinue(page);
   await page.getByLabel("Mix name").fill("Travel");
   await page
     .getByLabel("Cover image")

@@ -21,7 +21,8 @@ import {
   set,
   volume,
 } from "../stores/studio";
-import { useLibrary, favorite } from "../stores/library";
+import { useLibrary } from "../stores/library";
+import { toggleFavorite } from "./accountAction";
 import { type Mix } from "../lib/mix";
 import { catalog } from "../lib/catalog";
 export function Cards({ list }: { list: Mix[] }) {
@@ -53,7 +54,7 @@ export function Cards({ list }: { list: Mix[] }) {
                   disabled={!loaded}
                   className="heart"
                   aria-pressed={favorites.includes("scene-" + m.art)}
-                  onClick={() => favorite("scene-" + m.art)}
+                  onClick={() => toggleFavorite("scene-" + m.art, m.name)}
                 >
                   <Heart
                     size={18}

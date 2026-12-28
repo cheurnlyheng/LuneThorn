@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Play, Square, LoaderCircle, Heart, Plus } from "lucide-react";
 import { catalog, type Sound } from "../../lib/catalog";
 import { add, player, useStudio } from "../../stores/studio";
-import { favorite, useLibrary } from "../../stores/library";
+import { useLibrary } from "../../stores/library";
+import { toggleFavorite } from "../accountAction";
 import { SearchField } from "../../components/SearchField";
 import { searchFor } from "../search";
 export function Picker({
@@ -149,7 +150,7 @@ export function Picker({
                   aria-label={"Favorite " + s.name}
                   disabled={!loaded}
                   aria-pressed={favorites.includes(s.id)}
-                  onClick={() => favorite(s.id)}
+                  onClick={() => toggleFavorite(s.id, s.name)}
                 >
                   <Heart
                     size={17}

@@ -32,6 +32,7 @@ import {
   edit,
 } from "../../stores/studio";
 import { saveMix, useLibrary } from "../../stores/library";
+import { requireAccount, takeResume } from "../accountAction";
 import { catalog } from "../../lib/catalog";
 import { LayerEdit } from "./LayerEdit";
 import { MixPhoto } from "./MixPhoto";
@@ -67,6 +68,14 @@ export function Studio() {
   const [photo, changePhoto] = useState<string>();
   const [processing, waitForPhoto] = useState(false);
   const addedLayer = useRef<HTMLElement>(null);
+  function openSave() {
+    rename(mix.name);
+    changePhoto(mix.photo);
+    show("save");
+  }
+  useEffect(() => {
+    if (takeResume("save") && mix.layers.length) openSave();
+  }, []);
   useEffect(() => {
     if (!addedId || modal) return;
     const target = addedLayer.current;
@@ -149,9 +158,7 @@ export function Studio() {
             title="Save"
             disabled={!loaded || !mix.layers.length}
             onClick={() => {
-              rename(mix.name);
-              changePhoto(mix.photo);
-              show("save");
+              if (requireAccount({ kind: "save" })) openSave();
             }}
           >
             Save

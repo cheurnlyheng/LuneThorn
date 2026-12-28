@@ -68,6 +68,14 @@ try {
       await check("Share dialog");
       await button("Close").click();
       await button("Save").click();
+      await button("New here? Create account").waitFor();
+      await check("Sign in to save");
+      await button("New here? Create account").click();
+      await page.getByLabel("Email").fill("axe-test@example.com");
+      const password = crypto.randomUUID();
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await page.getByLabel("Confirm password").fill(password);
+      await button("Create account").click();
       await page.getByLabel("Mix name").fill("Saved evening");
       await check("Save dialog");
       await button("Save mix").click();
@@ -78,12 +86,6 @@ try {
   await button("Play mix").waitFor();
   await check("Shared mix with layers");
   await page.getByRole("link", { name: "Profile" }).click();
-  await button("New here? Create account").click();
-  await page.getByLabel("Email").fill("axe-test@example.com");
-  const password = crypto.randomUUID();
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByLabel("Confirm password").fill(password);
-  await button("Create account").click();
   await page.getByText("Saved", { exact: true }).waitFor();
   await check("Signed-in profile");
 } catch (e) {

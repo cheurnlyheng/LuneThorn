@@ -1,3 +1,4 @@
+import { joinToContinue } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 import { icons } from "../../src/lib/icons";
 async function expectCurrentArtwork(page: Page) {
@@ -35,6 +36,7 @@ const openStudio = async (page: Page) => {
 };
 const save = async (page: Page, name: string) => {
   await button(page, "Save").click();
+  await joinToContinue(page);
   await page.getByLabel("Mix name").fill(name);
   await button(page, "Save mix").click();
   await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
@@ -105,6 +107,7 @@ test("share, open without autoplay, copy, revoke and keep saved snapshot", async
   await guest.goto(url);
   await expect(button(guest, "Play mix")).toBeVisible();
   await button(guest, "Save a copy").click();
+  await joinToContinue(guest);
   await expect(guest.getByText("Mix saved to My Library.")).toBeVisible();
   await nav(page, "Profile");
   await button(page, "Revoke").click();
@@ -117,28 +120,29 @@ test("share, open without autoplay, copy, revoke and keep saved snapshot", async
   ).toBeVisible();
   await guest.close();
 });
-test("guest import and second-device library with sign-out isolation", async ({
+test("Studio sign-up preserves a draft and syncs it to a second device", async ({
   page,
   browser,
 }) => {
-  const email =
-    "test" + Date.now() + Math.random().toString().slice(2) + "@example.com";
-  const pword = "Lunethorn-test-password";
   await openStudio(page);
-  await save(page, "Local draft");
+  await button(page, "Rename mix").click();
+  await page.getByLabel("Mix name").fill("Local draft");
+  await button(page, "Done").click();
+  await button(page, "Save").click();
+  const { email, password: pword } = await joinToContinue(page);
+  await expect(page.getByLabel("Mix name")).toHaveValue("Local draft");
+  await button(page, "Save mix").click();
   await nav(page, "Profile");
-  await button(page, "New here? Create account").click();
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(pword);
-  await page.getByLabel("Confirm password").fill(pword);
-  await button(page, "Create account").click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   const second = await browser.newPage();
-  await second.goto("/profile");
+  await second.goto("/");
+  const heart = button(second, "Favorite scene The Sleeping Dragon");
+  await heart.click();
+  await expect(second).toHaveURL(/\/profile$/);
   await second.getByLabel("Email").fill(email);
   await second.getByLabel("Password").fill(pword);
   await button(second, "Sign in").click();
-  await expect(second.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
   await nav(second, "My Library");
   await expect(
     second.getByRole("heading", { name: "Local draft" }),

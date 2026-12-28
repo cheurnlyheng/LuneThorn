@@ -1,3 +1,4 @@
+import { joinToContinue } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -19,6 +20,7 @@ test("clear from the player, undo and keep saved mixes after clearing and reload
   browserName,
 }) => {
   await btn(page, "Save").click();
+  await joinToContinue(page);
   await page.getByLabel("Mix name").fill("Quiet garden");
   await btn(page, "Save mix").click();
   await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
@@ -64,7 +66,11 @@ test("rename a cleared draft before adding sounds and keep the name after reload
   await btn(page, "Add").click();
   await btn(page, "Add Window rain Continuous").click();
   await btn(page, "Save").click();
-  await expect(page.getByLabel("Mix name")).toHaveValue("Night garden");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await btn(page, "Continue as guest").click();
+  await expect(page.locator(".mix-heading h1")).toHaveText("Night garden");
+  await expect(btn(page, "Edit Window rain")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 test("the picker fits small screens with separate preview, add and remove targets", async ({
   page,

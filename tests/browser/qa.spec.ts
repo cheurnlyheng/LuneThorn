@@ -1,3 +1,4 @@
+import { joinToContinue } from "./account";
 import { expect, test, type Page } from "@playwright/test";
 
 function button(page: Page, name: string) {
@@ -8,6 +9,7 @@ function nav(page: Page, name: string) {
 }
 async function save(page: Page, name: string) {
   await button(page, "Save").click();
+  await joinToContinue(page);
   await page.getByLabel("Mix name").fill(name);
   await button(page, "Save mix").click();
   await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
@@ -74,7 +76,7 @@ test("favorite sounds, scenes and motion preference survive reload and can be re
 }) => {
   await button(page, "Add").click();
   await button(page, "Favorite Forest wind").click();
-  await page.keyboard.press("Escape");
+  await joinToContinue(page);
   await nav(page, "Home");
   await button(page, "Favorite scene The Sleeping Dragon").click();
   await nav(page, "Profile");

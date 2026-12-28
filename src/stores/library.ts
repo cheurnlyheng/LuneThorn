@@ -65,11 +65,13 @@ export async function updateLibrary(data: Library) {
   }
 }
 export async function saveMix(mix: Mix, id?: string) {
+  if (!lib().loaded || lib().owner === "guest") return;
   if (await updateLibrary(save(lib().data, mix, id)))
     notify("Mix saved to My Library.");
 }
 export function favorite(id: string) {
-  const { data } = lib();
+  const { data, loaded, owner } = lib();
+  if (!loaded || owner === "guest") return;
   void updateLibrary({
     ...data,
     favorites: data.favorites.includes(id)
