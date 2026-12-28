@@ -129,6 +129,7 @@ export function clearMix() {
   notify("Mix cleared.", true);
 }
 export function remove(id: string) {
+  if (get().previewId === id) player.stopPreview();
   const { mix, stopped } = get();
   if (mix.layers.length === 1) return clearMix();
   const errors = { ...get().errors };

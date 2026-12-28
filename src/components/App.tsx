@@ -122,7 +122,7 @@ export default function App() {
           </h1>
         )}
       </main>
-      <Footer />
+      {path === "/" && <Footer />}
       {studio.immersive && <Relax />}
       {path !== "/admin" &&
         (path === "/studio" ||

@@ -57,9 +57,7 @@ try {
       await page.getByLabel("Edit Distant rumble").click();
       await check("Layer controls");
       await page.keyboard.press("Escape");
-      await page
-        .getByRole("button", { name: "Add", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Add", exact: true }).click();
       await check("Sound picker");
       await page.keyboard.press("Escape");
       await button("Relaxation view").click();
@@ -82,7 +80,9 @@ try {
   await page.getByRole("link", { name: "Profile" }).click();
   await button("New here? Create account").click();
   await page.getByLabel("Email").fill("axe-test@example.com");
-  await page.getByLabel("Password").fill(crypto.randomUUID());
+  const password = crypto.randomUUID();
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
   await button("Create account").click();
   await page.getByText("Saved", { exact: true }).waitFor();
   await check("Signed-in profile");

@@ -54,6 +54,42 @@ try {
     "The Sleeping Dragon",
   );
   await checkWidth();
+  await button("Create scene").click();
+  await page.getByLabel("Scene name").fill("Candlelit journey");
+  await page.getByLabel("Listening category").selectOption("Focus");
+  await button("Night train").click();
+  await checkWidth();
+  page.once("dialog", (d) => d.accept());
+  await button("Publish scene").click();
+  await page.getByText("Candlelit journey published on Home.").waitFor();
+  const after = await (
+    await fetch(base + "/api/catalog", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    })
+  ).json();
+  assert.equal(after.presets.length, 11);
+  const created = after.presets.find((p) => p.name === "Candlelit journey");
+  assert.equal(created.artwork, "nighttrain");
+  assert.equal(created.use, "Focus");
+  assert.notEqual(created.art, "rain");
+  assert.ok(after.presets.some((p) => p.name === "The Sleeping Dragon"));
+  const guest = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  await guest.goto(base);
+  const card = guest.getByRole("button", { name: "Play Candlelit journey" });
+  await card.waitFor();
+  assert.match(
+    await card.locator(".scene").evaluate((el) => el.style.backgroundImage),
+    /nighttrain/,
+  );
+  await card.click();
+  await guest
+    .getByRole("button", { name: "Pause Candlelit journey" })
+    .waitFor();
+  await guest.close();
   await button("Import").click();
   await checkWidth();
   const gaps = page.getByLabel("Min gap (s)");

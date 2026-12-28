@@ -132,14 +132,20 @@ export async function authenticate(
     }
     await boot();
   } else {
-    const result = await api<{ session?: string; user: User }>(
-      signup ? "signup" : "login",
-      { email, password },
-    );
+    const result = await api<{
+      session?: string;
+      user: User;
+      verification?: boolean;
+    }>(signup ? "signup" : "login", { email, password });
+    if (result.verification) return "verify";
     if (!hosted && result.session)
       localStorage.setItem("lt:session", result.session);
     await enter(result.user);
   }
+}
+export async function verifyAccount(email: string, otp: string) {
+  const result = await api<{ user: User }>("verify", { email, otp });
+  await enter(result.user);
 }
 async function clearAccount() {
   const owner = localStorage.getItem("lt:owner");

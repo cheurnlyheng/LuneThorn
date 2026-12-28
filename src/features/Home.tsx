@@ -195,7 +195,7 @@ export function Relax() {
       onPointerDown={wake}
       onKeyDown={wake}
     >
-      <Scene art={s.mix.art} />
+      <Scene art={s.mix.art} photo={s.mix.photo} />
       <div className="veil" inert={idle}>
         <button className="exit" aria-label="Exit relaxation" onClick={close}>
           <X />

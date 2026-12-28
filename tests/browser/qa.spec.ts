@@ -177,7 +177,7 @@ test("live output carries independent stereo channels, master gain and thunder p
   await button(page, "Mute Forest wind").click();
   await expect.poll(levels).toEqual([false, false]);
   await button(page, "Unmute Distant rumble").click();
-  await button(page, "Preview").click();
+  await button(page, "Preview Distant rumble").click();
   await expect.poll(levels).toEqual([true, true]);
   await button(page, "Remove Distant rumble").click();
   await expect.poll(levels).toEqual([false, false]);

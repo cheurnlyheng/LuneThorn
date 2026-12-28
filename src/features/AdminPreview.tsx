@@ -1,11 +1,13 @@
 import { Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { get, player, toggle } from "../stores/studio";
 import { header } from "../audio/wav";
 import { supabase, hosted } from "../lib/client";
 import type { Sound } from "../lib/catalog";
 
 // Only the most recently tapped row owns playback, including during loading.
 let active: AbortController | undefined;
+let resumeMix = false;
 export function Audition({ item }: { item: Sound }) {
   const [status, update] = useState<"idle" | "loading" | "playing" | "error">(
     "idle",
@@ -17,7 +19,11 @@ export function Audition({ item }: { item: Sound }) {
       pending.current.abort();
       return;
     }
+    const shouldResume = resumeMix || get().playing;
+    resumeMix = false;
     active?.abort();
+    if (get().playing) player.pause();
+    resumeMix = shouldResume;
     const controller = new AbortController();
     active = pending.current = controller;
     const el = new Audio();
@@ -29,6 +35,8 @@ export function Audition({ item }: { item: Sound }) {
         if (el.src) URL.revokeObjectURL(el.src);
         active = pending.current = undefined;
         update("idle");
+        if (resumeMix && !get().playing) toggle();
+        resumeMix = false;
       },
       { once: true },
     );

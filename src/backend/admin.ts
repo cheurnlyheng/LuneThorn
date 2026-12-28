@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { builtins, type Sound } from "../lib/catalog.ts";
-import { scenes, asMix, type Preset } from "../lib/presets.ts";
+import { scenes, illustrations, asMix, type Preset } from "../lib/presets.ts";
 import { key, mixSchema } from "../lib/mix.ts";
 import { Problem, type Actor, type Repository } from "./api.ts";
 export type MediaStore = {
@@ -107,9 +107,13 @@ export async function admin(
       records: (await repo.list("sound:")).map((r) => r.value),
     };
   }
-  if (path === "admin/preset") {
-    const { use, ...fields } = z
-      .looseObject({ use: z.enum(["Focus", "Relax", "Sleep"]) })
+  if (path === "admin/preset" || path === "admin/create-scene") {
+    const creating = path === "admin/create-scene";
+    const { use, artwork, ...fields } = z
+      .looseObject({
+        use: z.enum(["Focus", "Relax", "Sleep"]),
+        artwork: key.optional(),
+      })
       .parse(input);
     const mix = mixSchema.parse(fields);
     if (
@@ -117,9 +121,26 @@ export async function admin(
       mix.layers.some((l) => !sounds.find((s) => s.id === l.soundId))
     )
       throw new Problem(400, "Select published sounds.");
+    const current = presets.find((p) => p.art === mix.art);
+    if (creating && (current || !z.uuid().safeParse(mix.art).success))
+      throw new Problem(409, "Choose a new scene before publishing.");
+    if (!creating && !current)
+      throw new Problem(404, "Scene no longer available.");
+    if (
+      presets.some(
+        (p) =>
+          p.art !== mix.art && p.name.toLowerCase() === mix.name.toLowerCase(),
+      )
+    )
+      throw new Problem(409, "A scene with that name already exists.");
+    const cover = artwork ?? current?.artwork ?? mix.art;
+    if (!Object.hasOwn(illustrations, cover))
+      throw new Problem(400, "Choose a scene illustration.");
     const k = "preset:" + mix.art,
-      r = await repo.get(k);
-    if (!(await repo.put(k, { ...asMix(mix), use }, r?.rev || 0)))
+      r = creating ? null : await repo.get(k);
+    if (
+      !(await repo.put(k, { ...asMix(mix), artwork: cover, use }, r?.rev || 0))
+    )
       throw new Problem(409, "Refresh to edit this scene.");
     return { ok: true };
   }

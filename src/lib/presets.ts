@@ -1,5 +1,26 @@
 import { layer, type Mix } from "./mix.ts";
-export type Preset = Mix & { use: string };
+export type Preset = Mix & { use: string; artwork?: string };
+// A preset's art key is its stable identity in existing mixes and favorites.
+// New scenes can reference any bundled illustration independently.
+export const illustrations: Record<string, string> = {
+  nighttrain: "Night train",
+  glasshouse: "Rainy glasshouse",
+  aurora: "Northern lights",
+  canal: "Willow canal",
+  observatory: "Sky observatory",
+  koi: "Koi garden",
+  home: "Moonlit cabin",
+  library: "Library",
+  tower: "Wizard’s tower",
+  dragon: "Sleeping dragon",
+  forest: "Forgotten forest",
+  rain: "Alchemist’s window",
+  tavern: "Last tavern",
+  ruins: "Moonlit ruins",
+  grove: "Mushroom grove",
+  fire: "Fireplace",
+  beacon: "Lighthouse",
+};
 function scene(
   art: string,
   name: string,

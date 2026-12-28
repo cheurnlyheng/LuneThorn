@@ -8,10 +8,10 @@ import type { AdminData, Source } from "../backend/admin";
 import { api } from "../lib/client";
 import { slug } from "../lib/catalog";
 import { useLibrary } from "../stores/library";
-import { useStudio } from "../stores/studio";
+
 import { refreshCatalog } from "../stores/collection";
 import { rate } from "../audio/wav";
-import { asMix } from "../lib/presets";
+import { AdminScenes } from "./AdminScenes";
 
 async function convert(file: File) {
   if (file.size > 32 * 1024 * 1024) throw Error("File over 32 MB");
@@ -43,7 +43,7 @@ async function convert(file: File) {
 export function Admin() {
   const [expanded, expand] = useState("");
   const [tab, open] = useState("Sounds");
-  const [target, setTarget] = useState("");
+
   const [intermittent, changeMode] = useState(false);
   const { admin, loaded } = useLibrary();
   const [data, load] = useState<AdminData>(),
@@ -51,7 +51,7 @@ export function Admin() {
     [busy, wait] = useState(false);
   const [replace, select] = useState(""),
     [term, filter] = useState("");
-  const mix = useStudio((s) => s.mix);
+
   const refresh = () =>
     api<AdminData>("admin")
       .then(load)
@@ -79,7 +79,7 @@ export function Admin() {
   const selected = data.sounds.find((s) => s.id === replace);
   const draftCount = data.records.filter((s) => s.draft).length;
   const matches = data.sounds.filter(searchFor(term).sound);
-  const preset = data.presets.find((p) => p.art === target);
+
   return (
     <div className="stack narrow manager">
       <h1>Catalog manager</h1>
@@ -416,77 +416,7 @@ export function Admin() {
             ))}
           </div>
         )}
-        {tab === "Scenes" && (
-          <form
-            className="box stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const d = new FormData(e.currentTarget);
-              if (
-                !preset ||
-                !confirm(
-                  "Replace " + preset.name + " with the current Studio layers?",
-                )
-              )
-                return;
-              void run(async () => {
-                await api("admin/preset", {
-                  ...asMix(mix),
-                  name: String(d.get("name")),
-                  art: d.get("art"),
-                  use: d.get("use"),
-                });
-                return "Scene updated.";
-              });
-            }}
-          >
-            <h2>Update a scene</h2>
-            <p>
-              Use the {mix.layers.length} current Studio layers from {mix.name}.
-            </p>
-            <label className="field">
-              Scene to replace
-              <select
-                name="art"
-                required
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
-              >
-                <option value="">Choose a scene</option>
-                {data.presets.map((p) => (
-                  <option key={p.art} value={p.art}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Scene name
-              <input
-                key={target}
-                maxLength={90}
-                name="name"
-                aria-label="Scene name"
-                required
-                defaultValue={preset?.name || mix.name}
-              />
-            </label>
-            <label className="field">
-              Listening category
-              <select name="use" key={target} defaultValue={preset?.use}>
-                <option>Focus</option>
-                <option>Relax</option>
-                <option>Sleep</option>
-              </select>
-            </label>
-            {!mix.layers.length && (
-              <p>Add a sound in Studio before updating a scene.</p>
-            )}
-            <button disabled={!preset || !mix.layers.length} className="solid">
-              Publish scene changes
-            </button>
-          </form>
-        )}
+        {tab === "Scenes" && <AdminScenes data={data} run={run} />}
         {tab === "Sounds" && (
           <section className="stack">
             <SearchField

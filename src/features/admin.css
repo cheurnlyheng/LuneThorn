@@ -1,3 +1,28 @@
+.scene-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 10px;
+}
+.manager .scene-choices button {
+  position: relative;
+  aspect-ratio: 1.8;
+  background-size: cover;
+  background-position: center;
+  border-radius: 10px;
+  border: 2px solid transparent;
+}
+.manager .scene-choices button[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+.scene-choices svg {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #191523;
+  padding: 2px;
+}
 .manager.narrow {
   width: min(100%, 840px);
   gap: 16px;

@@ -55,7 +55,7 @@ export async function dispatch(
   }
   if (path === "share") {
     await limit(repo, "share:" + ip, 25);
-    const mix = mixSchema.parse(input);
+    const { photo: _privatePhoto, ...mix } = mixSchema.parse(input);
     const valid = new Set(builtins.map((s) => s.id));
     for (const record of await repo.list("sound:")) {
       const item = record.value;

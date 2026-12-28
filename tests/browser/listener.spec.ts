@@ -219,12 +219,16 @@ test("Favorites searches both collections above the results, and the footer stay
   await expect(page.getByText("No favorites match your search.")).toBeVisible();
   await tap(page, "Clear search");
   await page.setViewportSize({ width: 393, height: 790 });
+  await expect(page.locator("footer")).toHaveCount(0);
+  await page.getByRole("link", { name: "Home", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await tap(page, "Listening guide");
   await tap(page, "Close");
   await tap(page, "Back to top");
   await expect(page.locator(".top .logo")).toBeFocused();
-  await expect(input).toBeInViewport();
+  await expect(
+    button(page, "Start listening").or(button(page, "Another scene")),
+  ).toBeInViewport();
 });
 test("both select controls line up on short and tall phones", async ({
   page,

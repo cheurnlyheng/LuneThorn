@@ -129,7 +129,8 @@ test("guest import and second-device library with sign-out isolation", async ({
   await nav(page, "Profile");
   await button(page, "New here? Create account").click();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(pword);
+  await page.getByLabel("Password", { exact: true }).fill(pword);
+  await page.getByLabel("Confirm password").fill(pword);
   await button(page, "Create account").click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   const second = await browser.newPage();
@@ -356,7 +357,7 @@ test("all samples cached for an offline mix, offline playback and updates", asyn
     await button(fresh, "Play Offline cabin II").click();
     await expect(button(fresh, "Pause")).toBeVisible();
     await nav(fresh, "Studio");
-    await button(fresh, "Preview").click();
+    await button(fresh, "Preview Distant rumble").click();
     await expect(fresh.locator("article .danger")).toHaveCount(0);
   }
 });

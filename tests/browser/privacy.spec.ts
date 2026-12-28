@@ -36,7 +36,9 @@ async function createLocalAccount(page: Page) {
   await page
     .getByLabel("Email")
     .fill("qa-" + crypto.randomUUID() + "@example.com");
-  await page.getByLabel("Password").fill(crypto.randomUUID());
+  const password = crypto.randomUUID();
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
   await page
     .getByRole("button", { name: "Create account", exact: true })
     .click();

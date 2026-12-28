@@ -70,22 +70,121 @@ try {
     return Response.json({ id: "sent" });
   };
   await configured.handle("forgot", input);
+  assert.deepEqual(message.to, [input.email]);
+  const token = message.text.split("#reset=")[1].split("\n")[0];
+  const change = { token, newPassword: randomBytes(30).toString("hex") };
+  await configured.handle("reset", change);
+  assert.equal(await configured.identify(headers), null);
+  await assert.rejects(
+    configured.handle("reset", change),
+    /invalid or expired/,
+  );
+  const signin = await configured.handle(
+    "login",
+    { ...input, password: change.newPassword },
+    new Headers(),
+    response,
+  );
+  const currentCode = () => message.text.match(/\b\d{6}\b/)[0];
+  if (signin.verification)
+    await configured.handle(
+      "verify",
+      { email: input.email, otp: currentCode() },
+      new Headers(),
+      response,
+    );
+  const fresh = { ...input, email: "fresh@example.com" };
+  const signup = await configured.handle(
+    "signup",
+    fresh,
+    new Headers(),
+    response,
+  );
+  assert.deepEqual(signup, { verification: true });
+  assert.match(currentCode(), /^\d{6}$/);
+  assert.ok(
+    (await configured.handle("login", fresh, new Headers(), response))
+      .verification,
+  );
+  await configured.handle("resend", fresh);
+  const code = currentCode();
+  const verify = (otp) =>
+    configured.handle(
+      "verify",
+      { email: fresh.email, otp },
+      new Headers(),
+      response,
+    );
+  await assert.rejects(
+    verify(code === "000000" ? "999999" : "000000"),
+    /Invalid/,
+  );
+  const verified = await verify(code);
+  assert.equal(verified.user.email, fresh.email);
+  await assert.rejects(verify(code), /Invalid/);
+  headers.set("cookie", cookie);
+  assert.equal(
+    (await configured.handle("password-status", {}, headers)).hasPassword,
+    true,
+  );
+  const next = randomBytes(20).toString("hex");
+  await assert.rejects(
+    configured.handle(
+      "change-password",
+      { currentPassword: next, newPassword: fresh.password },
+      headers,
+      response,
+    ),
+    /current password/,
+  );
+  await configured.handle(
+    "change-password",
+    { currentPassword: fresh.password, newPassword: next },
+    headers,
+    response,
+  );
+  await assert.rejects(
+    configured.handle("login", fresh, new Headers(), response),
+    /Check your/,
+  );
+  await configured.handle(
+    "login",
+    { ...fresh, password: next },
+    new Headers(),
+    response,
+  );
+  headers.set("cookie", cookie);
+  await configured.handle("request-code", fresh);
+  const resetInput = {
+    email: fresh.email,
+    otp: currentCode(),
+    newPassword: fresh.password,
+  };
+  await configured.handle("reset-code", resetInput);
+  await assert.rejects(configured.handle("reset-code", resetInput), /Invalid/);
+  assert.equal(await configured.identify(headers), null);
+  await configured.handle("login", fresh, new Headers(), response);
+  headers.set("cookie", cookie);
+  // Simulate an account with only a Google identity, without contacting Google.
+  db.prepare(
+    'UPDATE account SET "providerId" = ?, password = NULL WHERE "userId" = ?',
+  ).run("google", verified.user.id);
+  assert.equal(
+    (await configured.handle("password-status", {}, headers)).hasPassword,
+    false,
+  );
+  await configured.handle("request-code", fresh);
+  await configured.handle("reset-code", { ...resetInput, otp: currentCode() });
+  await configured.handle("login", fresh, new Headers(), response);
+  headers.set("cookie", cookie);
+  assert.equal(
+    (await configured.handle("password-status", {}, headers)).hasPassword,
+    true,
+  );
 } finally {
   globalThis.fetch = original;
 }
-assert.deepEqual(message.to, [input.email]);
-const token = message.text.split("#reset=")[1].split("\n")[0];
-const change = { token, newPassword: randomBytes(30).toString("hex") };
-await configured.handle("reset", change);
-assert.equal(await configured.identify(headers), null);
-await assert.rejects(configured.handle("reset", change), /invalid or expired/);
-await configured.handle(
-  "login",
-  { ...input, password: change.newPassword },
-  new Headers(),
-  response,
-);
 db.close();
 console.log(
-  "Hosted auth passed for new listener, session, logout and configured owner.",
+  "Hosted auth passed including OTP, recovery, session revocation, owner and Google-only password setup.",
 );

@@ -10,6 +10,8 @@ async function identify(token) {
   const record = token && (await store.get("session:" + token));
   if (!record || record.value.expiry < Date.now()) return null;
   const { id, email } = record.value;
+  const account = await store.get("account:" + email);
+  if (!account || (record.value.revision ?? 1) !== account.rev) return null;
   return { id, email, admin: (await store.get("config:owner"))?.value === id };
 }
 async function auth(path, data, token, ip) {
@@ -20,12 +22,17 @@ async function auth(path, data, token, ip) {
     return {};
   }
   await limit(store, "auth:" + ip, 16);
+  const changing = path === "change-password";
+  const actor = changing ? await identify(token) : null;
+  if (changing && !actor) throw new Problem(401, "Sign in first.");
   const { email, password } = z
     .object({
       email: z.email().max(200).toLowerCase(),
       password: z.string().min(10).max(128),
     })
-    .parse(data);
+    .parse(
+      changing ? { email: actor.email, password: data.currentPassword } : data,
+    );
   const account = await store.get("account:" + email);
   const salt = account?.value.salt || randomBytes(24).toString("hex");
   const hash = await derive(password, salt, 64, {
@@ -50,10 +57,42 @@ async function auth(path, data, token, ip) {
     !timingSafeEqual(hash, Buffer.from(account.value.hash, "hex"))
   )
     throw new Problem(401, "Check your email and password.");
+  if (changing) {
+    const next = z.string().min(10).max(128).parse(data.newPassword);
+    if (next === password)
+      throw new Problem(400, "Choose a different password.");
+    const newSalt = randomBytes(24).toString("hex");
+    const newHash = await derive(next, newSalt, 64, {
+      N: 32768,
+      r: 8,
+      p: 3,
+      maxmem: 64 * 1024 * 1024,
+    });
+    if (
+      !(await store.put(
+        "account:" + email,
+        { id, salt: newSalt, hash: newHash.toString("hex") },
+        account.rev,
+      ))
+    )
+      throw new Problem(409, "Please sign in again.");
+    const row = await store.get("session:" + token);
+    await store.put(
+      "session:" + token,
+      { ...row.value, revision: account.rev + 1 },
+      row.rev,
+    );
+    return {};
+  }
   const session = randomBytes(32).toString("hex");
   await store.put(
     "session:" + session,
-    { id, email, expiry: Date.now() + 7 * 86400000 },
+    {
+      id,
+      email,
+      revision: account?.rev ?? 1,
+      expiry: Date.now() + 7 * 86400000,
+    },
     0,
   );
   return { session, user: await identify(session) };
@@ -90,7 +129,9 @@ export async function handleApi(req, res) {
     const body = JSON.parse(Buffer.concat(chunks).toString());
     const token = req.headers.authorization?.replace(/^Bearer /, "");
     const ip = req.socket.remoteAddress;
-    const result = ["signup", "login", "logout"].includes(path)
+    const result = ["signup", "login", "logout", "change-password"].includes(
+      path,
+    )
       ? await auth(path, body, token, ip)
       : await dispatch(store, await identify(token), path, body, ip, media);
     res.end(JSON.stringify(result));

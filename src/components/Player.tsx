@@ -25,7 +25,7 @@ export function Player({ studio }: { studio: boolean }) {
     <div className="player">
       <div className="wrap row">
         <div className="player-art">
-          <Scene art={s.mix.art} />
+          <Scene art={s.mix.art} photo={s.mix.photo} />
         </div>
         <button
           aria-label={s.playing ? "Pause" : "Play"}

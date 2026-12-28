@@ -4,11 +4,11 @@
 
 [Public app](https://www.lunethorn.rest) · [Railway production](https://railway.com/project/7b93f8b2-058b-42fb-b98e-1ab4cfb928ae)
 
-Production uses the main branch, separate Vercel production variables and a separate Railway database, bucket and API. Never reuse staging credentials or account IDs. The public beta keeps search indexing disabled. Use a unique password. Email signups do not verify mailbox ownership.
+Production uses the main branch, separate Vercel production variables and a separate Railway database, bucket and API. Never reuse staging credentials or account IDs. The public beta keeps search indexing disabled. Use a unique password. With Resend configured, email signup requires a six-digit verification code. Previously unverified email accounts verify on their next password sign-in.
 
 - Pushing to `main` triggers a Vercel production build. Check the deployed commit on `www.lunethorn.rest` after the build finishes. Other branches use manual previews.
 - Set APP_ORIGIN to the canonical HTTPS origin without a trailing slash. For Google, register a Web application with the exact redirect URI `https://www.lunethorn.rest/api/auth/callback/google`. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on lunethorn-production-api. Matching email addresses do not automatically link accounts.
-- Verify the sending domain in Resend and set EMAIL_FROM and a sending-only RESEND_API_KEY on the same service. Redeploy and test Profile in a fresh browser. Recovery links expire after 30 minutes and revoke active sessions on success. Disable link tracking for reset emails.
+- Verify the sending domain in Resend and set EMAIL_FROM and a sending-only RESEND_API_KEY on the same service. Redeploy and test Profile in a fresh browser. Verification and recovery codes expire after ten minutes and allow five attempts. Previously issued reset links last 30 minutes. Successful recovery revokes active sessions. Google-only users can add a password by confirming a code sent to their account email. Disable link tracking for reset emails.
 - To change domains, verify DNS and TLS on Vercel first. Update the Google redirect URI and APP_ORIGIN together and redirect the old host to the canonical domain. Browser downloads, guest libraries and cookies are origin-specific.
 - In Railway service settings connect cheurnlyheng/LuneThorn via the Railway GitHub App, select main for production and staging for preview. Keep server/Dockerfile and the /health check. Verify the deployed SHA on the next backend change. Until connected use the manual upload below with the production project ID and service.
 

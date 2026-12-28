@@ -45,7 +45,12 @@ export function Picker({
   const panel = useRef<HTMLDivElement>(null);
   const visible = results.some((s) => s.id === previewId);
   useEffect(() => {
-    if (previewId && !visible && panel.current?.getClientRects().length)
+    if (
+      previewId &&
+      catalog.has(previewId) &&
+      !visible &&
+      panel.current?.getClientRects().length
+    )
       player.stopPreview();
   }, [previewId, visible]);
   const filtered = query.trim() || (!only && filter !== "All");

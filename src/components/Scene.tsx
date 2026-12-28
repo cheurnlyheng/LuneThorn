@@ -1,28 +1,29 @@
 import { memo } from "react";
 
-const artNames = new Set([
-  "home",
-  "rain",
-  "library",
-  "tower",
-  "fire",
-  "forest",
-  "tavern",
-  "dragon",
-  "grove",
-  "beacon",
-  "ruins",
-]);
+import { illustrations, scenes } from "../lib/presets";
+import { useCollection } from "../stores/collection";
 
 // Pre-rendered vector scenes keep the live mixer free of thousands of SVG nodes.
-export const Scene = memo(function Scene({ art }: { art: string }) {
-  const name = artNames.has(art) ? art : "home";
+export const Scene = memo(function Scene({
+  art,
+  photo,
+}: {
+  art: string;
+  photo?: string;
+}) {
+  useCollection();
+  const key = scenes.find((p) => p.art === art)?.artwork ?? art;
+  const name = Object.hasOwn(illustrations, key) ? key : "home";
   return (
     <span
       aria-hidden="true"
       className="scene"
       data-art={name}
-      style={{ backgroundImage: "url(/scenery/" + name + ".webp)" }}
+      style={{
+        backgroundImage: photo
+          ? 'url("' + photo + '")'
+          : "url(/scenery/" + name + ".webp)",
+      }}
     >
       <span className="mist" />
       <span className="stars" />

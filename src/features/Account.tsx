@@ -1,4 +1,11 @@
 import { useEffect, useState } from "react";
+import {
+  PasswordField,
+  PasswordFlow,
+  PasswordSettings,
+  checkedPassword,
+  type Challenge,
+} from "./PasswordForms";
 import { Dialog } from "../components/Dialog";
 import { api, supabase, hosted } from "../lib/client";
 import { authenticate, signOut, sync } from "../stores/sync";
@@ -9,7 +16,9 @@ export function url(token: string) {
   return location.origin + "/mix/#" + token;
 }
 export async function createLink(data: unknown) {
-  const link = await api<Link>("share", data);
+  const payload =
+    data && typeof data === "object" ? { ...data, photo: undefined } : data;
+  const link = await api<Link>("share", payload);
   if (link.manage)
     await write("guest-links", [
       link,
@@ -50,14 +59,13 @@ export function Account({ cache }: { cache: string }) {
   const { owner, data, email, admin, status, loaded } = useLibrary(),
     guest = owner === "guest";
   const [options, configure] = useState({ google: false, recovery: false });
-  const [reset, setReset] = useState(""),
-    [forgot, request] = useState(false),
+  const [flow, open] = useState<Challenge>(),
     [notice, tell] = useState("");
   useEffect(() => {
     if (!hosted) return;
     const token = new URLSearchParams(location.hash.slice(1)).get("reset");
     if (token) {
-      setReset(token);
+      open({ kind: "reset", token });
       history.replaceState(history.state, "", location.pathname);
     }
     if (location.search === "?changed=1") {
@@ -105,58 +113,15 @@ export function Account({ cache }: { cache: string }) {
     <div className="stack narrow profile">
       <h1>Profile</h1>
       {notice && <p role="status">{notice}</p>}
-      {reset || forgot ? (
-        <div className="box stack">
-          <h2>{reset ? "Choose a new password" : "Reset your password"}</h2>
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const value = String(new FormData(e.currentTarget).get("value"));
-              void run(async () => {
-                if (reset) {
-                  await api("reset", { token: reset, newPassword: value });
-                  location.replace("/profile?changed=1");
-                } else {
-                  await api("forgot", { email: value });
-                  tell(
-                    "If the account exists, check your email for a link. It expires in 30 minutes.",
-                  );
-                  request(false);
-                }
-              });
-            }}
-          >
-            <label className="field">
-              {reset ? "New password" : "Email"}
-              <input
-                required
-                type={reset ? "password" : "email"}
-                name="value"
-                minLength={reset ? 10 : undefined}
-                maxLength={reset ? 128 : 200}
-                autoComplete={reset ? "new-password" : "email"}
-                placeholder={
-                  reset ? "At least 10 characters" : "you@example.com"
-                }
-              />
-            </label>
-            <button className="solid" disabled={busy}>
-              {reset ? "Save password" : "Email reset link"}
-            </button>
-          </form>
-          <button
-            disabled={busy}
-            onClick={() => {
-              setReset("");
-              request(false);
-              fail("");
-            }}
-          >
-            Cancel
-          </button>
-          {error && <p role="alert">{error}</p>}
-        </div>
+      {flow ? (
+        <PasswordFlow
+          flow={flow}
+          close={(message) => {
+            open(undefined);
+            tell(message ?? "");
+            fail("");
+          }}
+        />
       ) : (
         <div className="box stack">
           <h2>
@@ -176,13 +141,18 @@ export function Account({ cache }: { cache: string }) {
                 onSubmit={(e) => {
                   e.preventDefault();
                   const d = new FormData(e.currentTarget);
-                  void run(() =>
-                    authenticate(
-                      String(d.get("email")),
-                      String(d.get("password")),
+                  void run(async () => {
+                    const email = String(d.get("email")).trim();
+                    const result = await authenticate(
+                      email,
+                      join ? checkedPassword(d) : String(d.get("password")),
                       join,
-                    ),
-                  );
+                    );
+                    if (result === "verify") {
+                      tell("");
+                      open({ kind: "verify", email });
+                    }
+                  });
                 }}
               >
                 <label className="field">
@@ -209,11 +179,21 @@ export function Account({ cache }: { cache: string }) {
                     autoComplete={join ? "new-password" : "current-password"}
                   />
                 </label>
+                {join && (
+                  <PasswordField label="Confirm password" name="confirm" />
+                )}
                 <button className="solid" disabled={busy || !loaded}>
                   {join ? "Create account" : "Sign in"}
                 </button>
               </form>
-              <button onClick={() => toggle(!join)} className="accent">
+              <button
+                onClick={() => {
+                  toggle(!join);
+                  fail("");
+                  tell("");
+                }}
+                className="accent"
+              >
                 {join
                   ? "Already registered? Sign in"
                   : "New here? Create account"}
@@ -223,7 +203,7 @@ export function Account({ cache }: { cache: string }) {
                   className="accent"
                   disabled={busy}
                   onClick={() => {
-                    request(true);
+                    open({ kind: "forgot" });
                     tell("");
                     fail("");
                   }}
@@ -265,6 +245,17 @@ export function Account({ cache }: { cache: string }) {
           ) : (
             <>
               <small>Account ID · {owner}</small>
+              {!supabase && (
+                <PasswordSettings
+                  key={owner}
+                  email={email}
+                  open={(flow) => {
+                    open(flow);
+                    tell("");
+                    fail("");
+                  }}
+                />
+              )}
               {admin && (
                 <a href="/admin" className="btn soft">
                   Manage catalog
@@ -275,7 +266,16 @@ export function Account({ cache }: { cache: string }) {
                   {status === "Retry" ? "Retry" : "Sync now"}
                 </button>
                 <span role="status">{status}</span>
-                <button disabled={busy} onClick={() => void run(signOut)}>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await signOut();
+                      toggle(false);
+                      tell("");
+                    })
+                  }
+                >
                   Sign out
                 </button>
               </div>

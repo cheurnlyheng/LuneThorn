@@ -1,3 +1,4 @@
+import { codes, passwordAction, passwordPaths } from "./passwords.mjs";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { z } from "zod";
@@ -36,6 +37,12 @@ export async function accounts(database, env) {
   }
   const auth = betterAuth({
     database,
+    plugins: recovery ? [codes(env)] : [],
+    emailVerification: {
+      sendOnSignUp: recovery,
+      sendOnSignIn: recovery,
+      autoSignInAfterVerification: true,
+    },
     secret: env.BETTER_AUTH_SECRET,
     account: { accountLinking: { enabled: false } },
     socialProviders: google
@@ -56,6 +63,7 @@ export async function accounts(database, env) {
       enabled: true,
       ...(recovery
         ? {
+            requireEmailVerification: true,
             sendResetPassword,
             resetPasswordTokenExpiresIn: 1800,
             revokeSessionsOnPasswordReset: true,
@@ -97,6 +105,16 @@ export async function accounts(database, env) {
     },
     async handle(path, input, headers, res) {
       if (path === "options") return { google, recovery };
+      if (passwordPaths.includes(path))
+        return passwordAction(
+          auth,
+          path,
+          input,
+          headers,
+          res,
+          identity,
+          recovery,
+        );
       if (path === "google") {
         if (!google) throw new Problem(404, "Google sign-in unavailable.");
         const result = await auth.api.signInSocial({
@@ -162,6 +180,13 @@ export async function accounts(database, env) {
                 asResponse: true,
               });
       }
+      if (
+        recovery &&
+        path === "login" &&
+        response.status === 403 &&
+        (await response.clone().json()).code === "EMAIL_NOT_VERIFIED"
+      )
+        return { verification: true };
       if (!response.ok)
         throw new Problem(
           response.status,
@@ -172,6 +197,8 @@ export async function accounts(database, env) {
       const cookies = response.headers.getSetCookie();
       if (cookies.length) res.setHeader("Set-Cookie", cookies);
       if (path === "logout") return {};
+      if (path === "signup" && recovery && !cookies.length)
+        return { verification: true };
       const { user } = await response.json();
       if (!user || !cookies.length)
         throw new Problem(401, "Sign in to continue.");

@@ -168,7 +168,7 @@ export function Library() {
                 >
                   <div className="row">
                     <div className="mix-cover">
-                      <Scene art={mix.art} />
+                      <Scene art={mix.art} photo={mix.photo} />
                     </div>
                     <div className="grow">
                       <h3>{mix.name}</h3>

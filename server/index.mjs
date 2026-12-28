@@ -2,6 +2,8 @@ import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import pg from "pg";
 import { ZodError } from "zod";
+import { passwordPaths } from "./passwords.mjs";
+import { createHash } from "node:crypto";
 import { accounts } from "./auth.mjs";
 import { audioBucket, records } from "./storage.mjs";
 import { dispatch, limit, Problem } from "../src/backend/api.ts";
@@ -86,10 +88,28 @@ createServer(async (req, res) => {
     }
     const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (
-      ["forgot", "reset", "google", "signup", "login", "logout"].includes(path)
+      [
+        ...passwordPaths,
+        "forgot",
+        "reset",
+        "google",
+        "signup",
+        "login",
+        "logout",
+      ].includes(path)
     ) {
       if (path === "forgot") await limit(repo, "forgot:" + ip, 3);
-      if (path !== "logout") await limit(repo, "auth:" + ip, 16);
+      if (path !== "logout" && path !== "password-status")
+        await limit(repo, "auth:" + ip, 16);
+      if (
+        ["signup", "resend", "request-code", "forgot"].includes(path) &&
+        typeof data.email === "string"
+      ) {
+        const key = createHash("sha256")
+          .update(data.email.trim().toLowerCase())
+          .digest("hex");
+        await limit(repo, "mail:" + key, 3);
+      }
       return json(200, await auth.handle(path, data, headers, res));
     }
     const actor = await auth.identify(headers);

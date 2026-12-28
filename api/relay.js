@@ -9,7 +9,7 @@ export default async function relay(req, res) {
   const route = req.query.route;
   if (
     typeof route !== "string" ||
-    !/^[a-z]+(?:\/[a-z0-9-]+)*(?:\.pcm)?$/.test(route)
+    !/^[a-z]+(?:-[a-z]+)*(?:\/[a-z0-9-]+)*(?:\.pcm)?$/.test(route)
   )
     return res.status(404).json({ error: "Unknown route." });
   const callback = route === "auth/callback/google";

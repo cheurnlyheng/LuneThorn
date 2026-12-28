@@ -26,6 +26,11 @@ export const mixSchema = z
     version: z.literal(1),
     name: z.string().trim().min(1).max(90),
     art: key,
+    photo: z
+      .string()
+      .max(24000)
+      .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/)
+      .optional(),
     layers: z.array(layerSchema).max(10),
   })
   .refine((m) => new Set(m.layers.map((l) => l.id)).size === m.layers.length);

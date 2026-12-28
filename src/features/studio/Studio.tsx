@@ -34,6 +34,7 @@ import {
 import { saveMix, useLibrary } from "../../stores/library";
 import { catalog } from "../../lib/catalog";
 import { LayerEdit } from "./LayerEdit";
+import { MixPhoto } from "./MixPhoto";
 import { Picker } from "./Picker";
 import { Dialog } from "../../components/Dialog";
 
@@ -45,6 +46,9 @@ export function Studio() {
     savedId: draftId,
     stopped,
     addedId,
+    previewId,
+    previewLoading,
+    previewError,
     mix,
     previous,
     playing,
@@ -60,6 +64,8 @@ export function Studio() {
   const [link, share] = useState("");
   const [modal, show] = useState(""),
     [name, rename] = useState("");
+  const [photo, changePhoto] = useState<string>();
+  const [processing, waitForPhoto] = useState(false);
   const addedLayer = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!addedId || modal) return;
@@ -91,7 +97,7 @@ export function Studio() {
       </aside>
       <div className="stack">
         <div className="mix-heading">
-          <Scene art={mix.art} />
+          <Scene art={mix.art} photo={mix.photo} />
           <small className="kicker">Studio</small>
           <div className="mix-title">
             <h1>{mix.name}</h1>
@@ -101,6 +107,7 @@ export function Studio() {
               title="Rename mix"
               onClick={() => {
                 rename(mix.name);
+                changePhoto(mix.photo);
                 show("rename");
               }}
             >
@@ -143,6 +150,7 @@ export function Studio() {
             disabled={!loaded || !mix.layers.length}
             onClick={() => {
               rename(mix.name);
+              changePhoto(mix.photo);
               show("save");
             }}
           >
@@ -229,15 +237,30 @@ export function Studio() {
                     {remaining[l.id] > 0 && "· " + remaining[l.id] + "s left"}
                   </small>
                 </div>
-                {s?.event && running && (
+                {s && (
                   <button
                     className="accent"
-                    title={"Preview " + label}
-                    disabled={muted || !l.level}
-                    onClick={() => player.preview(l.id)}
+                    aria-label={
+                      (previewId === l.id ? "Stop preview " : "Preview ") +
+                      label
+                    }
+                    title="Listen to this sound on its own"
+                    onClick={() =>
+                      previewId === l.id
+                        ? player.stopPreview()
+                        : void player.listen(l.id, l.soundId)
+                    }
                   >
-                    <Play size={15} />
-                    Preview
+                    {previewId === l.id ? (
+                      <Square size={14} />
+                    ) : (
+                      <Play size={15} />
+                    )}
+                    {previewId === l.id
+                      ? previewLoading
+                        ? "Cancel"
+                        : "Stop"
+                      : "Preview"}
                   </button>
                 )}
                 {s && (
@@ -272,6 +295,9 @@ export function Studio() {
                 />
                 <output>{l.level}%</output>
               </div>
+              {previewError === l.id && (
+                <small role="alert">Preview unavailable. Try again.</small>
+              )}
               {errors[l.id] && (
                 <div className="row between danger">
                   {errors[l.id]}
@@ -298,8 +324,8 @@ export function Studio() {
             className="stack"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!name.trim()) return;
-              const m = { ...get().mix, name: name.trim() };
+              if (!name.trim() || processing) return;
+              const m = { ...get().mix, name: name.trim(), photo };
               if (modal === "save") {
                 const id = savedId || crypto.randomUUID();
                 edit(m, id);
@@ -318,7 +344,15 @@ export function Studio() {
                 onChange={(e) => rename(e.target.value)}
               />
             </label>
-            <button disabled={!name.trim()} className="solid">
+            <fieldset disabled={processing} style={{ minWidth: 0 }}>
+              <MixPhoto
+                art={mix.art}
+                photo={photo}
+                change={changePhoto}
+                wait={waitForPhoto}
+              />
+            </fieldset>
+            <button disabled={!name.trim() || processing} className="solid">
               {modal === "rename"
                 ? "Done"
                 : savedId
@@ -328,9 +362,9 @@ export function Studio() {
           </form>
           {modal === "save" && savedId && (
             <button
-              disabled={!name.trim()}
+              disabled={!name.trim() || processing}
               onClick={() => {
-                const m = { ...get().mix, name: name.trim() },
+                const m = { ...get().mix, name: name.trim(), photo },
                   id = crypto.randomUUID();
                 edit(m, id);
                 void saveMix(m, id);

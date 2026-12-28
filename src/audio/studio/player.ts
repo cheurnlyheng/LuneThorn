@@ -69,6 +69,7 @@ class Track {
   private refresh() {
     this.clear();
     this.clips = buffers(this.ctx, this.pcm!, this.l);
+    if (this.heldAt !== undefined) return;
     if (!this.event) this.trigger(this.ctx.currentTime);
     this.next = this.ctx.currentTime + interval(this.l);
     this.tick();
@@ -194,13 +195,8 @@ export class StudioPlayer {
     controller: AbortController;
     node?: AudioBufferSourceNode;
   };
-  private duck(level: number) {
-    if (!this.scene || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    this.scene.gain.cancelScheduledValues(now);
-    this.scene.gain.setTargetAtTime(level, now, 0.04);
-  }
-  stopPreview(suspend = true) {
+  private resumeAfterPreview = false;
+  stopPreview(resume = true) {
     const preview = this.audition;
     if (!preview) return;
     this.audition = undefined;
@@ -211,18 +207,30 @@ export class StudioPlayer {
       preview.node.disconnect();
     }
     this.hooks.preview();
-    this.duck(1);
-    if (suspend && !this.active) void this.ctx?.suspend();
+    const restart = this.resumeAfterPreview;
+    this.resumeAfterPreview = false;
+    if (resume && restart) this.onPlay();
+    else if (resume && !this.active) void this.ctx?.suspend();
   }
-  async listen(id: string) {
+  async listen(id: string, source = id) {
+    const restart = this.active || this.resumeAfterPreview;
     this.stopPreview(false);
+    this.finishBlend?.();
+    this.version++;
+    if (this.active) {
+      this.active = false;
+      window.clearInterval(this.ticker);
+      this.hooks.status(false);
+      reportState("paused");
+    }
+    this.resumeAfterPreview = restart;
     const controller = new AbortController();
     this.audition = { controller };
     this.hooks.preview(id, true);
     try {
       const ctx = this.context(),
-        item = sound(id);
-      if (!this.active) for (const t of this.tracks.values()) t.hold();
+        item = sound(source);
+      for (const t of this.tracks.values()) t.hold();
       const [, [samples]] = await Promise.all([
         ctx.resume(),
         loadSamples(
@@ -258,7 +266,6 @@ export class StudioPlayer {
         if (!controller.signal.aborted) this.stopPreview();
       };
       this.audition = { controller, node };
-      if (this.active) this.duck(0.18);
       node.start();
       this.hooks.preview(id, false);
     } catch {

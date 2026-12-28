@@ -90,4 +90,31 @@ test("owner controls a complete private upload and publication lifecycle", async
   await call("admin/preset", { ...starter, use: "Focus" });
   await call("admin/retire", { id });
   expect(await mediaFile(db, media, key, null)).toBeNull();
+  const scene = {
+    ...starter,
+    name: "Test snowfall",
+    art: crypto.randomUUID(),
+    artwork: "aurora",
+    use: "Relax",
+  };
+  await expect(call("admin/create-scene", scene, null)).rejects.toThrow(
+    /Owner/,
+  );
+  await expect(
+    call("admin/create-scene", { ...scene, art: "rain" }),
+  ).rejects.toThrow(/new scene/);
+  await expect(
+    call("admin/create-scene", { ...scene, artwork: "absent" }),
+  ).rejects.toThrow(/illustration/);
+  await call("admin/create-scene", scene);
+  await expect(call("admin/create-scene", scene)).rejects.toThrow(/new scene/);
+  await expect(
+    call("admin/create-scene", { ...scene, art: crypto.randomUUID() }),
+  ).rejects.toThrow(/already exists/);
+  const after = (await call("catalog", {}, null)) as Catalog;
+  expect(after.presets).toHaveLength(catalog.presets.length + 1);
+  expect(after.presets.find((p) => p.art === scene.art)).toEqual(scene);
+  expect(after.presets.find((p) => p.art === starter.art)?.layers).toEqual(
+    starter.layers,
+  );
 });
