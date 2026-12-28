@@ -4,7 +4,9 @@
 
 [Public app](https://www.lunethorn.rest) · [Railway production](https://railway.com/project/7b93f8b2-058b-42fb-b98e-1ab4cfb928ae)
 
-Production uses the main branch, separate Vercel production variables and a separate Railway database, bucket and API. Never reuse staging credentials or account IDs. The public beta keeps search indexing disabled. Use a unique password. With Resend configured, email signup requires a six-digit verification code. Previously unverified email accounts verify on their next password sign-in.
+Production uses the main branch, separate Vercel production variables and a separate Railway database, bucket and API. Never reuse staging credentials or account IDs. Use a unique password. With Resend configured, email signup requires a six-digit verification code. Previously unverified email accounts verify on their next password sign-in.
+
+Only Home and Studio are listed in [the sitemap](https://www.lunethorn.rest/sitemap.xml) and eligible for indexing in Vercel production. Other pages inherit the layout's noindex setting. Keep the exceptions in `vercel.json` aligned with `src/lib/search.ts` when adding public pages. Leave the Google Search Console TXT record in Namecheap DNS after verification.
 
 - Pushing to `main` triggers a Vercel production build. Check the deployed commit on `www.lunethorn.rest` after the build finishes. Other branches use manual previews.
 - Set APP_ORIGIN to the canonical HTTPS origin without a trailing slash. For Google, register a Web application with the exact redirect URI `https://www.lunethorn.rest/api/auth/callback/google`. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on lunethorn-production-api. Matching email addresses do not automatically link accounts.
