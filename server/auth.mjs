@@ -4,10 +4,49 @@ import { z } from "zod";
 import { Problem } from "../src/backend/api.ts";
 
 export async function accounts(database, env) {
+  const origin = env.APP_ORIGIN;
+  const google = Boolean(
+    origin && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET,
+  );
+  const recovery = Boolean(origin && env.RESEND_API_KEY && env.EMAIL_FROM);
+  async function sendResetPassword({ user, token }) {
+    const link = origin + "/profile#reset=" + encodeURIComponent(token);
+    try {
+      const result = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        signal: AbortSignal.timeout(8000),
+        headers: {
+          Authorization: "Bearer " + env.RESEND_API_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: env.EMAIL_FROM,
+          to: [user.email],
+          subject: "Reset your Lunethorn password",
+          text:
+            "Choose a new password within 30 minutes.\n\n" +
+            link +
+            "\n\nIf you did not request this, ignore this email.",
+        }),
+      });
+      if (!result.ok) console.error("Recovery delivery failed", result.status);
+    } catch {
+      console.error("Recovery delivery unavailable");
+    }
+  }
   const auth = betterAuth({
     database,
     secret: env.BETTER_AUTH_SECRET,
-    baseURL: "https://" + env.RAILWAY_PUBLIC_DOMAIN,
+    account: { accountLinking: { enabled: false } },
+    socialProviders: google
+      ? {
+          google: {
+            clientId: env.GOOGLE_CLIENT_ID,
+            clientSecret: env.GOOGLE_CLIENT_SECRET,
+          },
+        }
+      : {},
+    baseURL: origin || "https://" + env.RAILWAY_PUBLIC_DOMAIN,
     advanced: {
       cookiePrefix: "lunethorn",
       useSecureCookies: true,
@@ -15,6 +54,13 @@ export async function accounts(database, env) {
     },
     emailAndPassword: {
       enabled: true,
+      ...(recovery
+        ? {
+            sendResetPassword,
+            resetPasswordTokenExpiresIn: 1800,
+            revokeSessionsOnPasswordReset: true,
+          }
+        : {}),
       minPasswordLength: 10,
       maxPasswordLength: 128,
     },
@@ -32,11 +78,69 @@ export async function accounts(database, env) {
       : null;
   }
   return {
+    async callback(url, headers, res) {
+      if (!google) throw new Problem(404, "Google sign-in unavailable.");
+      const result = await auth.handler(new Request(origin + url, { headers }));
+      const cookies = result.headers.getSetCookie();
+      if (cookies.length) res.setHeader("Set-Cookie", cookies);
+      const success =
+        result.headers.get("location") === origin + "/profile" &&
+        cookies.some((c) => c.startsWith("__Secure-lunethorn.session_token="));
+      res.writeHead(302, {
+        Location: success ? "/profile" : "/profile?google=failed",
+      });
+      res.end();
+    },
     async identify(headers) {
       if (!headers.get("cookie")) return null;
       return identity((await auth.api.getSession({ headers }))?.user);
     },
     async handle(path, input, headers, res) {
+      if (path === "options") return { google, recovery };
+      if (path === "google") {
+        if (!google) throw new Problem(404, "Google sign-in unavailable.");
+        const result = await auth.api.signInSocial({
+          body: {
+            provider: "google",
+            callbackURL: origin + "/profile",
+            errorCallbackURL: origin + "/profile?google=failed",
+            disableRedirect: true,
+          },
+          headers,
+          asResponse: true,
+        });
+        if (!result.ok)
+          throw new Problem(400, "Could not start Google sign-in.");
+        res.setHeader("Set-Cookie", result.headers.getSetCookie());
+        return { url: (await result.json()).url };
+      }
+      if (path === "forgot" || path === "reset") {
+        if (!recovery) throw new Problem(404, "Recovery unavailable.");
+        if (path === "forgot") {
+          const email = z.email().max(200).toLowerCase().parse(input.email);
+          await auth.api.requestPasswordReset({
+            body: { email },
+            asResponse: true,
+          });
+        } else {
+          const body = z
+            .object({
+              token: z.string().min(1).max(512),
+              newPassword: z.string().min(10).max(128),
+            })
+            .parse(input);
+          const result = await auth.api.resetPassword({
+            body,
+            asResponse: true,
+          });
+          if (!result.ok)
+            throw new Problem(
+              400,
+              "This link is invalid or expired. Request a new one.",
+            );
+        }
+        return {};
+      }
       let response;
       if (path === "logout") {
         response = await auth.api.signOut({ headers, asResponse: true });

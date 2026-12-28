@@ -1,10 +1,23 @@
-# Lunethorn private staging
+# Lunethorn deployment
+
+## Production
+
+[Public app](https://lunethorn.vercel.app) · [Railway production](https://railway.com/project/7b93f8b2-058b-42fb-b98e-1ab4cfb928ae)
+
+Production uses the main branch, separate Vercel production variables and a separate Railway database, bucket and API. Never reuse staging credentials or account IDs. The public beta keeps search indexing disabled. Use a unique password. Email signups do not verify mailbox ownership.
+
+- Set APP_ORIGIN to the canonical HTTPS origin without a trailing slash. For Google, register a Web application with the exact redirect URI `https://lunethorn.vercel.app/api/auth/callback/google`. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on lunethorn-production-api. Matching email addresses do not automatically link accounts.
+- Verify the sending domain in Resend and set EMAIL_FROM and a sending-only RESEND_API_KEY on the same service. Redeploy and test Profile in a fresh browser. Recovery links expire after 30 minutes and revoke active sessions on success. Disable link tracking for reset emails.
+- To change domains, verify DNS and TLS on Vercel first. Update the Google redirect URI and APP_ORIGIN together and redirect the old host to the canonical domain. Browser downloads, guest libraries and cookies are origin-specific.
+- In Railway service settings connect cheurnlyheng/LuneThorn via the Railway GitHub App, select main for production and staging for preview. Keep server/Dockerfile and the /health check. Verify the deployed SHA on the next backend change. Until connected use the manual upload below with the production project ID and service. Vercel promotion remains manual.
+
+## Private staging
 
 [Open the private preview](https://lunethorn-git-staging-lameizanakis-projects.vercel.app/) · [Vercel project](https://vercel.com/lameizanakis-projects/lunethorn) · [Railway staging](https://railway.com/project/48a9ad23-dbfb-418d-81c3-4b73ae3c718a)
 
-## Sign in
+### Sign in
 
-1. Open the preview and sign in to the Vercel account on the project. Vercel Authentication protects access to this preview. No public production site is configured.
+1. Open the preview and sign in to the Vercel account on the project. Vercel Authentication protects access to this preview.
 2. Listen as a guest, or open Profile and create a separate Lunethorn test account. Use a unique test password. There is no email delivery, recovery or Google login on staging. The local laptop database and downloads are independent.
 3. To enable the sole administrator, verify the intended listener's Account ID in their signed-in Profile. Set `OWNER_ID` on Railway's `lunethorn-api` service to that UUID, deploy the variable change and reload Profile. Check that **Manage catalog** appears only for that account. Neither the first signup nor an email address grants ownership.
 

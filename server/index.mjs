@@ -53,9 +53,13 @@ createServer(async (req, res) => {
     if (received.length !== secret.length || !timingSafeEqual(received, secret))
       throw new Problem(403, "Access denied.");
     if (!req.url.startsWith("/api/")) throw new Problem(404, "Unknown route.");
-    const path = req.url.slice(5);
+    const path = req.url.slice(5).split("?")[0];
     const headers = new Headers({ cookie: req.headers.cookie || "" });
     const ip = req.headers["x-listener-ip"] || "unknown";
+    if (req.method === "GET" && path === "auth/callback/google")
+      return await auth.callback(req.url, headers, res);
+    if (path === "options" && req.method === "POST")
+      return json(200, await auth.handle(path, {}, headers, res));
     if (req.method === "GET" && path.startsWith("media/")) {
       const clip = await mediaFile(
         repo,
@@ -81,7 +85,10 @@ createServer(async (req, res) => {
       chunks.push(chunk);
     }
     const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    if (["signup", "login", "logout"].includes(path)) {
+    if (
+      ["forgot", "reset", "google", "signup", "login", "logout"].includes(path)
+    ) {
+      if (path === "forgot") await limit(repo, "forgot:" + ip, 3);
       if (path !== "logout") await limit(repo, "auth:" + ip, 16);
       return json(200, await auth.handle(path, data, headers, res));
     }
