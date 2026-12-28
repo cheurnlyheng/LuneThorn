@@ -2,14 +2,15 @@
 
 ## Production
 
-[Public app](https://lunethorn.vercel.app) · [Railway production](https://railway.com/project/7b93f8b2-058b-42fb-b98e-1ab4cfb928ae)
+[Public app](https://www.lunethorn.rest) · [Railway production](https://railway.com/project/7b93f8b2-058b-42fb-b98e-1ab4cfb928ae)
 
 Production uses the main branch, separate Vercel production variables and a separate Railway database, bucket and API. Never reuse staging credentials or account IDs. The public beta keeps search indexing disabled. Use a unique password. Email signups do not verify mailbox ownership.
 
-- Set APP_ORIGIN to the canonical HTTPS origin without a trailing slash. For Google, register a Web application with the exact redirect URI `https://lunethorn.vercel.app/api/auth/callback/google`. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on lunethorn-production-api. Matching email addresses do not automatically link accounts.
+- Pushing to `main` triggers a Vercel production build. Check the deployed commit on `www.lunethorn.rest` after the build finishes. Other branches use manual previews.
+- Set APP_ORIGIN to the canonical HTTPS origin without a trailing slash. For Google, register a Web application with the exact redirect URI `https://www.lunethorn.rest/api/auth/callback/google`. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on lunethorn-production-api. Matching email addresses do not automatically link accounts.
 - Verify the sending domain in Resend and set EMAIL_FROM and a sending-only RESEND_API_KEY on the same service. Redeploy and test Profile in a fresh browser. Recovery links expire after 30 minutes and revoke active sessions on success. Disable link tracking for reset emails.
 - To change domains, verify DNS and TLS on Vercel first. Update the Google redirect URI and APP_ORIGIN together and redirect the old host to the canonical domain. Browser downloads, guest libraries and cookies are origin-specific.
-- In Railway service settings connect cheurnlyheng/LuneThorn via the Railway GitHub App, select main for production and staging for preview. Keep server/Dockerfile and the /health check. Verify the deployed SHA on the next backend change. Until connected use the manual upload below with the production project ID and service. Vercel promotion remains manual.
+- In Railway service settings connect cheurnlyheng/LuneThorn via the Railway GitHub App, select main for production and staging for preview. Keep server/Dockerfile and the /health check. Verify the deployed SHA on the next backend change. Until connected use the manual upload below with the production project ID and service.
 
 ## Private staging
 
@@ -23,7 +24,7 @@ Production uses the main branch, separate Vercel production variables and a sepa
 
 ## Hosting
 
-- Vercel builds the static app from `staging` using Node 24, `npm ci`, `NEXT_PUBLIC_LUNETHORN_HOSTED=1 npm run build` and output `release`. The separate function in `api/relay.js` forwards same-origin requests to Railway. Only the app's secure session cookie is forwarded. Keep `LUNETHORN_API_ORIGIN` and the sensitive `LUNETHORN_PROXY_SECRET` scoped to Preview. Leave Git auto-deploys off while validating the private trial.
+- Vercel builds the static app using Node 24, `npm ci`, `NEXT_PUBLIC_LUNETHORN_HOSTED=1 npm run build` and output `release`. The separate function in `api/relay.js` forwards same-origin requests to Railway. Only the app's secure session cookie is forwarded. Set separate values for `LUNETHORN_API_ORIGIN` and the sensitive `LUNETHORN_PROXY_SECRET` in Preview and Production.
 - Railway runs `server/Dockerfile` on port 8080. Its health check is `/health`. Startup checks the private bucket and initializes PostgreSQL records and Better Auth tables. The API requires the same server-only relay secret and a separate `BETTER_AUTH_SECRET`. Use the service domain from `RAILWAY_PUBLIC_DOMAIN` and reference the private Postgres `DATABASE_URL`. Keep the database private.
 - Set `MEDIA_BUCKET`, `MEDIA_ENDPOINT`, `MEDIA_REGION`, `MEDIA_ACCESS_KEY_ID` and `MEDIA_SECRET_ACCESS_KEY` using [Railway bucket references](https://docs.railway.com/storage-buckets#variable-references). Bundled audio stays on Vercel. New owner uploads use the private bucket via the API. Originals remain with the owner. The current importer accepts up to 60 seconds and 32 MB, converts to mono and adjusts levels. Prepare seamless loops before importing.
 
