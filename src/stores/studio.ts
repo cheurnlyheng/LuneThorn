@@ -38,7 +38,10 @@ let noticeTimer: number;
 export function notify(notice: string, undoClear = false) {
   set({ notice, undoClear });
   window.clearTimeout(noticeTimer);
-  noticeTimer = window.setTimeout(() => set({ notice: "" }), 5500);
+  noticeTimer = window.setTimeout(
+    () => set({ notice: "", undoClear: false }),
+    undoClear ? 2500 : 5500,
+  );
 }
 export const player = new StudioPlayer({
   preview: (previewId, previewLoading, previewError) =>
@@ -181,6 +184,7 @@ export function selectMix(mix: Mix, start = true, savedId?: string) {
     errors: {},
     stopped: [],
     notice: "",
+    undoClear: false,
     previewError: undefined,
   });
   persist(mix);

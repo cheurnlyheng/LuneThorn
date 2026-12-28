@@ -105,13 +105,29 @@
   font-weight: 620;
   color: var(--gold) !important;
 }
+.mix-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.app button.rename-mix {
+  flex: 0 0 44px;
+  color: var(--gold);
+  background: #171827a6;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  padding: 0;
+}
 .mix-heading h1 {
+  overflow-wrap: anywhere;
+  min-width: 0;
   margin-top: 4px;
   max-width: 80%;
   font-size: clamp(38px, 3.7vw, 58px);
   text-shadow: 0 2px 12px #0d0e1a;
 }
 .studio .tools {
+  align-items: stretch;
   gap: 10px;
   margin-top: 10px;
 }
@@ -125,6 +141,14 @@
 }
 .app .tools button.soft:hover:enabled {
   background: #ffffff0f;
+}
+.app .tools button.solid {
+  padding-inline: 26px;
+}
+.app .save-mix {
+  border: 1px solid var(--edge);
+  background: #ffffff09;
+  padding-inline: 18px;
 }
 .app .play-mix {
   border: 1px solid var(--edge);
@@ -468,6 +492,17 @@
   flex-shrink: 0;
 }
 @media (max-width: 540px) {
+  .app .studio .tools {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr 44px;
+  }
+  .app .studio .tools button {
+    padding-inline: 0;
+    white-space: nowrap;
+  }
+  .app .studio .tools button.solid {
+    padding-inline: clamp(12px, 4vw, 22px);
+  }
   .app .tools button.soft span,
   .layer-heading .undo-tool span {
     display: none;

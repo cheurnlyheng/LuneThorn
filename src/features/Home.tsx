@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import {
+  Shuffle,
   Play,
   Pause,
   SlidersHorizontal,
@@ -21,7 +22,7 @@ import {
   volume,
 } from "../stores/studio";
 import { useLibrary, favorite } from "../stores/library";
-import { starter, type Mix } from "../lib/mix";
+import { type Mix } from "../lib/mix";
 import { catalog } from "../lib/catalog";
 export function Cards({ list }: { list: Mix[] }) {
   const favorites = useLibrary((s) => s.data.favorites);
@@ -98,9 +99,12 @@ export function Home() {
   const [filter, choose] = useState("All");
   const recent = useLibrary((s) => s.recent);
   const { mix, playing } = useStudio();
-  const isRain =
-    mix === starter || JSON.stringify(mix) === JSON.stringify(starter);
-  const listening = isRain && playing;
+  function startScene() {
+    const choices = scenes.filter((scene) => scene.art !== mix.art);
+    const pool = choices.length ? choices : scenes;
+    if (pool.length)
+      selectMix(asMix(pool[Math.floor(Math.random() * pool.length)]));
+  }
   return (
     <div className="home">
       <section className="hero">
@@ -111,21 +115,17 @@ export function Home() {
             the <em>rain.</em>
           </h1>
           <p>
-            Soft rain on the window, forest wind
-            <br />
-            and thunder in the distance.
+            Let us pick a scene for you, <br />
+            or build your own mix in Studio.
           </p>
           <div className="row welcome-tools">
-            <button
-              className="solid"
-              onClick={() => (isRain ? toggle() : selectMix(starter))}
-            >
-              {listening ? (
-                <Pause size={15} fill="currentColor" />
+            <button className="solid" onClick={startScene}>
+              {playing ? (
+                <Shuffle size={16} />
               ) : (
                 <Play size={15} fill="currentColor" />
               )}
-              {listening ? "Pause rain" : "Listen to rain"}
+              {playing ? "Another scene" : "Start listening"}
             </button>
             <button className="studio-link" onClick={() => go("/studio")}>
               <SlidersHorizontal size={16} /> Open Studio

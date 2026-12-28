@@ -57,7 +57,7 @@ test("app update preserves the library and downloaded recordings", async ({
   await expect(page.getByText(/layers · Offline ready/)).toBeVisible();
   await page.goto("/update");
   await button(page, "Update and open Home").click();
-  await expect(button(page, "Listen to rain")).toBeVisible();
+  await expect(button(page, "Start listening")).toBeVisible();
   await nav(page, "My Library");
   await expect(button(page, "Play Before update")).toBeVisible();
   await expect(page.getByText(/layers · Offline ready/)).toBeVisible();
@@ -70,7 +70,7 @@ test("360px shell, ten scenes and navigation", async ({ page }) => {
   await expect(page.locator(".card")).toHaveCount(3);
   await button(page, "Open Studio").click();
   await width(page);
-  await button(page, "Add sound").click();
+  await button(page, "Add").click();
   await page.getByLabel("Search sounds").last().fill("roof");
   await button(page, "Add Rooftop rain Continuous").click();
   await expect(page.locator("article.layer")).toHaveCount(4);
@@ -161,7 +161,7 @@ test("download all takes, request ranges, reopen offline and remove", async ({
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
-  await button(page, "Add sound").click();
+  await button(page, "Add").click();
   await button(page, "Download Distant rumble 624 kB").click();
   await expect(
     button(page, "Remove download Distant rumble Offline"),
@@ -316,7 +316,7 @@ test("three, six and ten layers with individual pause-aware timer", async ({
     "Clock ticking",
     "Night train",
   ]) {
-    await button(page, "Add sound").click();
+    await button(page, "Add").click();
     await button(page, "Add " + name + " Continuous").click();
   }
   await expect(page.locator("article.layer")).toHaveCount(10);

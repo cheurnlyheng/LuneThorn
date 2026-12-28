@@ -2,16 +2,24 @@ import { expect, test, type Page } from "@playwright/test";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
-test("the illustrated home page reopens offline and rain playback carries into Studio", async ({
+test("the illustrated home page reopens offline and random scene playback carries into Studio", async ({
   page,
   context,
   browserName,
 }) => {
   await page.goto("/");
-  await expect(button(page, "Listen to rain")).toBeVisible();
+  await expect(button(page, "Start listening")).toBeVisible();
   if (browserName === "chromium") {
-    await button(page, "Listen to rain").click();
-    await expect(button(page, "Pause rain")).toBeVisible();
+    await button(page, "Start listening").click();
+    const another = button(page, "Another scene");
+    await expect(another).toBeVisible();
+    const active = page.locator('.card[data-playing="true"] h3');
+    const first = await active.innerText();
+    await another.click();
+    await expect(active).not.toHaveText(first);
+    await expect(page.locator(".player strong")).toHaveText(
+      await active.innerText(),
+    );
     await button(page, "Open Studio").click();
     await expect(button(page, "Pause")).toBeVisible();
     await expect(page.locator("article.layer")).toHaveCount(3);
@@ -71,7 +79,7 @@ test("desktop Add sound focuses the visible picker and empty search can be clear
   await expect(skip).toBeFocused();
   await expect(skip).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Enter");
-  await expect(button(page, "Add sound")).toBeFocused();
+  await expect(button(page, "Add")).toBeFocused();
   await page.keyboard.press("Enter");
   const search = page.getByRole("searchbox");
   await expect(search).toBeFocused();

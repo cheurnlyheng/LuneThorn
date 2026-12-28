@@ -9,7 +9,7 @@ import {
   SlidersHorizontal,
   X,
   Play,
-  Bookmark,
+  Pencil,
   Undo2,
   Share2,
   Square,
@@ -92,7 +92,20 @@ export function Studio() {
         <div className="mix-heading">
           <Scene art={mix.art} />
           <small className="kicker">Studio</small>
-          <h1>{mix.name}</h1>
+          <div className="mix-title">
+            <h1>{mix.name}</h1>
+            <button
+              className="rename-mix"
+              aria-label="Rename mix"
+              title="Rename mix"
+              onClick={() => {
+                rename(mix.name);
+                show("rename");
+              }}
+            >
+              <Pencil size={18} />
+            </button>
+          </div>
         </div>
         <div className="row flow tools">
           <button
@@ -107,10 +120,11 @@ export function Studio() {
             }}
           >
             <Plus size={18} />
-            Add sound
+            Add
           </button>
           <button
             className="play-mix"
+            aria-label={allPlaying ? "Pause mix" : "Play mix"}
             disabled={!mix.layers.length}
             onClick={allPlaying ? toggle : playAll}
           >
@@ -119,10 +133,10 @@ export function Studio() {
             ) : (
               <Play size={16} fill="currentColor" />
             )}
-            {allPlaying ? "Pause mix" : "Play mix"}
+            {allPlaying ? "Pause" : "Play"}
           </button>
           <button
-            className="soft"
+            className="save-mix"
             aria-label="Save"
             title="Save"
             disabled={!loaded || !mix.layers.length}
@@ -131,8 +145,7 @@ export function Studio() {
               show("save");
             }}
           >
-            <Bookmark size={17} />
-            <span>Save</span>
+            Save
           </button>
           <button
             className="soft"
@@ -275,30 +288,45 @@ export function Studio() {
       )}
       {link && <Share link={link} close={close} />}
       {selected && <LayerEdit value={selected} close={close} />}
-      {modal === "save" && (
-        <Dialog title="Save your mix" close={close}>
-          <input
-            aria-label="Mix name"
-            onFocus={(e) => e.target.select()}
-            value={name}
-            maxLength={90}
-            onChange={(e) => rename(e.target.value)}
-          />
-          <button
-            disabled={!name.trim()}
-            className="solid"
-            onClick={() => {
+      {(modal === "save" || modal === "rename") && (
+        <Dialog
+          title={modal === "rename" ? "Rename mix" : "Save your mix"}
+          close={close}
+        >
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!name.trim()) return;
               const m = { ...get().mix, name: name.trim() };
               edit(m);
-              const id = savedId || crypto.randomUUID();
-              void saveMix(m, id);
-              set({ savedId: id });
+              if (modal === "save") {
+                const id = savedId || crypto.randomUUID();
+                void saveMix(m, id);
+                set({ savedId: id });
+              }
               close();
             }}
           >
-            {savedId ? "Update mix" : "Save mix"}
-          </button>
-          {savedId && (
+            <label className="field">
+              Mix name
+              <input
+                aria-label="Mix name"
+                onFocus={(e) => e.target.select()}
+                value={name}
+                maxLength={90}
+                onChange={(e) => rename(e.target.value)}
+              />
+            </label>
+            <button disabled={!name.trim()} className="solid">
+              {modal === "rename"
+                ? "Done"
+                : savedId
+                  ? "Update mix"
+                  : "Save mix"}
+            </button>
+          </form>
+          {modal === "save" && savedId && (
             <button
               disabled={!name.trim()}
               onClick={() => {

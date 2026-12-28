@@ -72,7 +72,7 @@ test("removing the last sound disables playback in both player views", async ({
 test("favorite sounds, scenes and motion preference survive reload and can be removed", async ({
   page,
 }) => {
-  await button(page, "Add sound").click();
+  await button(page, "Add").click();
   await button(page, "Favorite Forest wind").click();
   await page.keyboard.press("Escape");
   await nav(page, "Home");
@@ -190,7 +190,7 @@ test.describe("simulated network failure", () => {
   }) => {
     const fail = "**/sounds/distant-rumble-2-1.pcm";
     await page.route(fail, (route) => route.fulfill({ status: 503 }));
-    await button(page, "Add sound").click();
+    await button(page, "Add").click();
     await button(page, "Download Distant rumble 624 kB").click();
     const retry = button(page, "Download Distant rumble Retry");
     await expect(retry).toBeVisible();

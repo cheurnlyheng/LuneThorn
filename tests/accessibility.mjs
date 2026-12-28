@@ -58,7 +58,7 @@ try {
       await check("Layer controls");
       await page.keyboard.press("Escape");
       await page
-        .getByRole("button", { name: "Add sound", exact: true })
+        .getByRole("button", { name: "Add", exact: true })
         .click();
       await check("Sound picker");
       await page.keyboard.press("Escape");

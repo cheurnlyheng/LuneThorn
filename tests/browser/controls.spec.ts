@@ -46,12 +46,38 @@ test("clear from the player, undo and keep saved mixes after clearing and reload
   await expect(page.locator(".player")).toHaveCount(0);
 });
 
+test("rename a cleared draft before adding sounds and keep the name after reload", async ({
+  page,
+}) => {
+  await btn(page, "Clear all").click();
+  await expect(btn(page, "Undo")).toBeVisible();
+  await expect(btn(page, "Undo")).toBeHidden({ timeout: 3300 });
+  await expect(btn(page, "Undo mix")).toBeVisible();
+  await btn(page, "Rename mix").click();
+  const field = page.getByLabel("Mix name");
+  await field.fill("   ");
+  await expect(btn(page, "Done")).toBeDisabled();
+  await field.fill("Night garden");
+  await field.press("Enter");
+  await page.reload();
+  await expect(page.locator(".mix-heading h1")).toHaveText("Night garden");
+  await btn(page, "Add").click();
+  await btn(page, "Add Window rain Continuous").click();
+  await btn(page, "Save").click();
+  await expect(page.getByLabel("Mix name")).toHaveValue("Night garden");
+});
 test("the picker fits small screens with separate preview, add and remove targets", async ({
   page,
 }) => {
   for (const width of [320, 393, 768, 1024]) {
     await page.setViewportSize({ width, height: 780 });
-    await btn(page, "Add sound").click();
+    await expect(btn(page, "Save")).toHaveText("Save");
+    await expect(btn(page, "Play mix")).toHaveText("Play");
+    const rows = await page
+      .locator(".tools button")
+      .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
+    expect(new Set(rows).size).toBe(1);
+    await btn(page, "Add").click();
     for (const label of [
       "Preview Window rain Continuous",
       "Add Window rain Continuous",
@@ -103,7 +129,7 @@ test.describe("Studio listening", () => {
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });
-    await btn(page, "Add sound").click();
+    await btn(page, "Add").click();
     await page.getByRole("button", { name: /^Download Rooftop rain/ }).click();
     await expect(
       btn(page, "Remove download Rooftop rain Offline"),
@@ -149,7 +175,7 @@ test.describe("Studio listening", () => {
     await expect(timer).toBeVisible();
     await btn(page, "Pause mix").click();
     const time = await timer.innerText();
-    await btn(page, "Add sound").click();
+    await btn(page, "Add").click();
     await btn(page, "Preview Window rain Continuous").click();
     await expect.poll(() => audible(page)).toBe(true);
     await btn(page, "Preview Rooftop rain Continuous").click();
@@ -167,7 +193,7 @@ test.describe("Studio listening", () => {
       parseInt(time.match(/(\d+)s left/)![1]) -
         parseInt((await timer.innerText()).match(/(\d+)s left/)![1]),
     ).toBeLessThanOrEqual(1);
-    await btn(page, "Add sound").click();
+    await btn(page, "Add").click();
     await btn(page, "Preview Tent rain Continuous").click();
     await btn(page, "Stop preview Tent rain Previewing").click();
     await btn(page, "Close").click();
@@ -198,7 +224,7 @@ test.describe("Studio listening", () => {
     }) => {
       const pattern = "**/sounds/rooftop-rain-*.pcm";
       await page.route(pattern, (r) => r.abort(), { times: 1 });
-      await btn(page, "Add sound").click();
+      await btn(page, "Add").click();
       await btn(page, "Preview Rooftop rain Continuous").click();
       await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
         "Can’t preview",
