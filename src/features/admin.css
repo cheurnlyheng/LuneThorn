@@ -1,0 +1,105 @@
+.manager.narrow {
+  width: min(100%, 840px);
+  gap: 16px;
+}
+.manager [hidden] {
+  display: none;
+}
+.manager fieldset,
+.manager form,
+.manager .admin-pair > * {
+  min-width: 0;
+}
+.manager form {
+  gap: 20px;
+}
+.manager .field {
+  font-weight: 575;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.manager .field input,
+.manager .field select {
+  width: 100%;
+  font-weight: 475;
+}
+.manager input[type="file"]::file-selector-button {
+  color: var(--gold);
+  margin-right: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.manager input[type="checkbox"] {
+  flex-shrink: 0;
+}
+.manager h3 {
+  padding-top: 20px;
+  border-top: 1px solid var(--edge);
+}
+.admin-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.manager .admin-list {
+  display: grid;
+  gap: 0 40px;
+}
+.manager .admin-sound {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+  gap: 8px 6px;
+}
+.manager .admin-sound button {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.manager .admin-sound .grow {
+  font-weight: 600;
+  flex: 1 1 0%;
+  min-width: 85px;
+}
+.manager .admin-sound small {
+  font-weight: 470;
+  margin-top: 2px;
+}
+.manager .admin-sound .danger {
+  color: #efaaa7;
+  padding-inline: 6px;
+}
+.manager .box[role="status"] {
+  white-space: pre-line;
+}
+@media (max-width: 540px) {
+  .manager .admin-pair:has(select) {
+    grid-template-columns: 1fr;
+  }
+  .manager .box {
+    padding: 16px;
+  }
+  .manager .admin-sound small {
+    font-size: 12px;
+  }
+}
+.manager .admin-actions {
+  width: 100%;
+  background: var(--panel);
+  padding: 4px 12px;
+  border-radius: 8px;
+}
+.manager .admin-sound button[aria-expanded] {
+  color: var(--dim);
+}
+.manager .admin-sound button[aria-expanded="true"] {
+  background: var(--raise);
+}
+.manager .admin-sound .accent {
+  padding-inline: 9px;
+  gap: 5px;
+}
+.manager > p {
+  font-size: 14px;
+}
+.manager .admin-sound .accent svg {
+  fill: currentColor;
+}

@@ -33,6 +33,8 @@ summary {
   outline-offset: 3px;
 }
 .app {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   background: var(--night);
 }
@@ -269,7 +271,10 @@ summary {
   }
 }
 .content {
-  padding-block: 30px 156px;
+  padding-block: 30px 0;
+  width: 100%;
+  margin-block: 0;
+  flex: 1;
 }
 .box {
   background: var(--panel);
@@ -416,7 +421,7 @@ html:has(.player) {
     scroll-padding-bottom: calc(145px + env(safe-area-inset-bottom));
   }
   .content {
-    padding-block: 16px calc(202px + env(safe-area-inset-bottom));
+    padding-block: 16px 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -450,4 +455,80 @@ html:has(.player) {
 }
 .app :is(h1, h2, h3, strong) {
   overflow-wrap: anywhere;
+}
+.app select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23ddd8ea' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px 18px;
+  padding: 9px 38px 9px 13px;
+  text-overflow: ellipsis;
+}
+@media (forced-colors: active) {
+  .app select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+.site-footer {
+  margin-block: 44px 0;
+  width: 100%;
+  padding-bottom: 24px;
+}
+.site-footer > .row {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  gap: 24px;
+  color: var(--dim);
+}
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: auto;
+  font: 560 23px var(--serif);
+  color: var(--ink);
+}
+.footer-brand .crest {
+  width: 28px;
+  height: 32px;
+}
+.app .site-footer > .row button {
+  font-size: 13px;
+  font-weight: 530;
+}
+.app:has(.player) .site-footer {
+  padding-bottom: 115px;
+}
+@media (max-width: 760px) {
+  .site-footer {
+    margin-top: 32px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .app:has(.player) .site-footer {
+    padding-bottom: calc(164px + env(safe-area-inset-bottom));
+  }
+  .site-footer > .row {
+    gap: 12px;
+  }
+  .footer-brand {
+    font-size: 20px;
+  }
+  .app .site-footer > .row button {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (max-width: 390px) {
+  .site-footer > .row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 24px;
+  }
+  .footer-brand {
+    width: 100%;
+    justify-content: center;
+  }
 }

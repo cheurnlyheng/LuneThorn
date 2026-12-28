@@ -137,3 +137,129 @@
     grid-row: 2/4;
   }
 }
+.favorites {
+  display: grid;
+  gap: 24px;
+}
+.favorites .sound-search {
+  width: min(100%, 640px);
+}
+.favorite-results {
+  display: grid;
+  gap: 26px;
+  min-width: 0;
+}
+.favorite-results section {
+  min-width: 0;
+}
+.favorite-results h2 {
+  margin-bottom: 16px;
+}
+.favorite-scenes + .favorite-sounds {
+  border-top: 1px solid var(--edge);
+  padding-top: 22px;
+}
+.favorite-sounds .sound-group {
+  --group-bg: var(--night);
+}
+.favorite-sounds .sound-list {
+  max-height: none;
+  overflow: visible;
+}
+.favorite-hint {
+  border-left: 2px solid var(--edge);
+  padding-left: 16px;
+}
+.favorite-hint small {
+  display: block;
+  margin-top: 5px;
+}
+.favorite-hint button {
+  margin-top: 4px;
+  font-size: 14px;
+}
+@media (min-width: 980px) {
+  .favorite-results:has(.favorite-scenes + .favorite-sounds) {
+    grid-template-columns: 1.4fr minmax(355px, 1fr);
+    gap: clamp(32px, 5vw, 80px);
+  }
+  .favorite-scenes + .favorite-sounds {
+    border: 0;
+    padding: 0;
+  }
+  .favorite-sounds {
+    max-width: 640px;
+  }
+}
+.favorite-scenes .cards {
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+.favorite-scenes .card {
+  display: grid;
+  grid-template-columns: clamp(88px, 26vw, 126px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  max-width: 620px;
+}
+.favorite-scenes .card .cover {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 104px;
+}
+.favorite-scenes .card-play {
+  inset: 0;
+  margin: auto;
+}
+.favorite-scenes .card-info {
+  min-width: 0;
+  padding: 2px 0;
+}
+.favorite-scenes .card-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+}
+.favorite-scenes .card-info h3 {
+  font-size: clamp(21px, 2vw, 25px);
+}
+.app .favorite-scenes button.heart {
+  position: static;
+  flex-shrink: 0;
+  margin-right: -8px;
+}
+.favorite-scenes .card-info .row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.favorite-scenes .ingredients {
+  max-width: 100%;
+  margin-top: 3px;
+}
+@media (max-width: 425px) {
+  .favorite-scenes .card {
+    gap: 12px;
+  }
+  .favorite-scenes .ingredients {
+    white-space: normal;
+  }
+  .favorite-results {
+    gap: 18px;
+  }
+  .favorite-scenes + .favorite-sounds {
+    padding-top: 18px;
+  }
+  .favorite-results h2 {
+    margin-bottom: 14px;
+  }
+}
+@media (min-width: 630px) and (max-width: 979px) {
+  .favorite-scenes .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .favorite-scenes .card {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+}

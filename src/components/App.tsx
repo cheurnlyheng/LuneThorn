@@ -12,6 +12,7 @@ import { checkOffline } from "../offline/check";
 import { go, useAppPath } from "./navigation";
 import { Studio } from "../features/studio/Studio";
 import "../features/studio/studio.css";
+import { Footer } from "./Footer";
 import { Player } from "./Player";
 import { useStudio, restore, set, undo } from "../stores/studio";
 import { Library, Shared } from "../features/Library";
@@ -121,6 +122,7 @@ export default function App() {
           </h1>
         )}
       </main>
+      <Footer />
       {studio.immersive && <Relax />}
       {path !== "/admin" &&
         (path === "/studio" ||

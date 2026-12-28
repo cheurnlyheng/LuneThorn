@@ -1,3 +1,5 @@
+import { SearchField } from "../components/SearchField";
+import { searchFor } from "./search";
 import { catalog } from "../lib/catalog";
 import { download, checkDownloads, useDownloads } from "../offline/downloads";
 import { useState, useEffect } from "react";
@@ -20,6 +22,68 @@ import { selectMix, toggle, useStudio } from "../stores/studio";
 import { Picker } from "./studio/Picker";
 import { Cards } from "./Home";
 import { Scene } from "../components/Scene";
+function Favorites() {
+  const [query, search] = useState("");
+  const ids = useLibrary((s) => s.data.favorites);
+  const match = searchFor(query);
+  const selected = scenes.filter(
+    (m) =>
+      ids.includes("scene-" + m.art) &&
+      match.matches(
+        [
+          m.name,
+          m.use,
+          ...m.layers.map((l) => catalog.get(l.soundId)?.name),
+        ].join(" "),
+      ),
+  );
+  const hasSounds = [...catalog.values()].some(
+    (s) => ids.includes(s.id) && match.sound(s),
+  );
+  const filtering = !!query.trim();
+  return (
+    <div className="favorites">
+      <SearchField
+        label="Search scenes and sounds"
+        value={query}
+        change={search}
+      />
+      <div className="favorite-results">
+        {selected.length > 0 && (
+          <section className="favorite-scenes">
+            <h2>Favorite scenes</h2>
+            <Cards list={selected} />
+          </section>
+        )}
+        {(hasSounds || !filtering) && (
+          <section className="favorite-sounds">
+            <h2>Favorite sounds</h2>
+            {hasSounds ? (
+              <Picker
+                only="Favorites"
+                searchText={query}
+                close={() => go("/studio")}
+              />
+            ) : (
+              <div className="favorite-hint">
+                <p>No favorite sounds yet.</p>
+                <small>
+                  Tap the heart beside a sound in Studio to save it here.
+                </small>
+                <button className="accent" onClick={() => go("/studio")}>
+                  Open Studio
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+        {filtering && !selected.length && !hasSounds && (
+          <p role="status">No favorites match your search.</p>
+        )}
+      </div>
+    </div>
+  );
+}
 export function Library() {
   const [tab, choose] = useState("Mixes");
   const { data, status, recent, loaded } = useLibrary();
@@ -219,19 +283,7 @@ export function Library() {
           <Picker only="Offline" close={() => go("/studio")} />
         </div>
       )}
-      {tab === "Favorites" && (
-        <>
-          <Cards
-            list={scenes.filter((m) =>
-              data.favorites.includes("scene-" + m.art),
-            )}
-          />
-          <div className="box narrow">
-            <h2>Favorite sounds</h2>
-            <Picker only="Favorites" close={() => go("/studio")} />
-          </div>
-        </>
-      )}
+      {tab === "Favorites" && <Favorites />}
       {tab === "Recent" &&
         (recent.length ? (
           <Cards list={recent} />

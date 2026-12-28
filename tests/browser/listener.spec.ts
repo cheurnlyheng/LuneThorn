@@ -177,3 +177,80 @@ test("a shared mix can be paused, saved once, reopened and customized", async ({
   await expect(page.locator(".saved-mix")).toHaveCount(1);
   await expect(page.locator(".saved-mix")).toContainText("3 layers");
 });
+test("Favorites searches both collections above the results, and the footer stays clear of playback", async ({
+  page,
+}) => {
+  await tap(page, "Add");
+  await tap(page, "Favorite Window rain");
+  await tap(page, "Close");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await tap(page, "Favorite scene The Sleeping Dragon");
+  if (await page.evaluate(() => typeof AudioContext === "function")) {
+    await tap(page, "Play The Sleeping Dragon");
+    await tap(page, "Pause");
+  }
+  await library(page);
+  await tap(page, "Favorites");
+  const input = page.getByRole("searchbox");
+  for (const width of [320, 393, 1180]) {
+    await page.setViewportSize({ width, height: 790 });
+    const search = await input.boundingBox();
+    for (const name of ["Favorite scenes", "Favorite sounds"]) {
+      const title = await section(page, name).boundingBox();
+      expect(title!.y - search!.y - search!.height).toBeGreaterThanOrEqual(16);
+      const gap = await section(page, name).evaluate(
+        (el) =>
+          el.nextElementSibling!.getBoundingClientRect().top -
+          el.getBoundingClientRect().bottom,
+      );
+      expect(gap).toBeGreaterThanOrEqual(12);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await input.fill("dragon");
+  await expect(section(page, "The Sleeping Dragon")).toBeVisible();
+  await expect(section(page, "Favorite sounds")).toHaveCount(0);
+  await input.fill("window");
+  await expect(section(page, "Favorite scenes")).toHaveCount(0);
+  await expect(button(page, "Favorite Window rain")).toBeVisible();
+  await input.fill("unmatched");
+  await expect(page.getByText("No favorites match your search.")).toBeVisible();
+  await tap(page, "Clear search");
+  await page.setViewportSize({ width: 393, height: 790 });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await tap(page, "Listening guide");
+  await tap(page, "Close");
+  await tap(page, "Back to top");
+  await expect(page.locator(".top .logo")).toBeFocused();
+  await expect(input).toBeInViewport();
+});
+test("both select controls line up on short and tall phones", async ({
+  page,
+}) => {
+  await tap(page, "Edit Forest wind");
+  for (const width of [320, 393, 852]) {
+    await page.setViewportSize({ width, height: width === 852 ? 393 : 790 });
+    const controls = await page
+      .getByRole("dialog")
+      .locator("select")
+      .evaluateAll((nodes) =>
+        nodes.map((n) => {
+          const style = getComputedStyle(n);
+          const { left, right } = n.getBoundingClientRect();
+          return {
+            left,
+            right,
+            position: style.backgroundPosition,
+            image: style.backgroundImage,
+            padding: parseFloat(style.paddingRight),
+          };
+        }),
+      );
+    expect(controls).toHaveLength(2);
+    expect(controls[0]).toEqual(controls[1]);
+    expect(controls[0].image).toContain("svg");
+    expect(controls[0].padding).toBeGreaterThanOrEqual(28);
+  }
+});

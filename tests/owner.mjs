@@ -31,6 +31,36 @@ try {
   );
   await page.reload();
   await page.getByText("Catalog manager").waitFor();
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const checkWidth = async () =>
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      360,
+    );
+  await page.getByRole("searchbox").fill("cafe");
+  assert.equal(await page.locator(".admin-sound").count(), 1);
+  await button("Preview").click();
+  await button("Stop").click();
+  await button("Clear search").click();
+  assert.equal(await button("Retire sound").count(), 0);
+  await button("Manage Window rain").click();
+  await button("Retire sound").waitFor();
+  await checkWidth();
+  await button("Scenes").click();
+  assert.ok(await button("Publish scene changes").isDisabled());
+  await page.getByLabel("Scene to replace").selectOption("dragon");
+  assert.equal(
+    await page.getByLabel("Scene name").inputValue(),
+    "The Sleeping Dragon",
+  );
+  await checkWidth();
+  await button("Import").click();
+  await checkWidth();
+  const gaps = page.getByLabel("Min gap (s)");
+  assert.equal(await gaps.isVisible(), false);
+  await page.getByLabel("Intermittent sound").check();
+  await gaps.waitFor();
+  await page.getByLabel("Intermittent sound").uncheck();
   const pcm = readFileSync("public/fixtures/rain.pcm");
   const buffer = Buffer.concat([new Uint8Array(header(pcm.length / 2)), pcm]);
   await page.locator("input[type=file]").setInputFiles(

@@ -133,7 +133,7 @@ export function LayerEdit({
         {range("fadeIn", "Fade in", 0, 30, 0.05, "s")}
         {range("fadeOut", "Fade out", 0, 30, 0.05, "s")}
       </div>
-      <label className="row between">
+      <label className="timer-field">
         Stop layer after
         <select
           value={l.timer}
@@ -148,7 +148,9 @@ export function LayerEdit({
                     ? s + " seconds"
                     : s === 60
                       ? "1 minute"
-                      : s / 60 + " minutes"}
+                      : s >= 3600
+                        ? s / 3600 + (s === 3600 ? " hour" : " hours")
+                        : s / 60 + " minutes"}
               </option>
             ),
           )}

@@ -1,28 +1,24 @@
 import { Download } from "../../components/Download";
 import { useDownloads } from "../../offline/downloads";
 import { useEffect, useRef, useState } from "react";
-import {
-  Play,
-  Square,
-  LoaderCircle,
-  Heart,
-  Plus,
-  Search,
-  X,
-} from "lucide-react";
+import { Play, Square, LoaderCircle, Heart, Plus } from "lucide-react";
 import { catalog, type Sound } from "../../lib/catalog";
 import { add, player, useStudio } from "../../stores/studio";
 import { favorite, useLibrary } from "../../stores/library";
-function normalize(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-export function Picker({ close, only }: { close?: () => void; only?: string }) {
-  const [query, search] = useState(""),
+import { SearchField } from "../../components/SearchField";
+import { searchFor } from "../search";
+export function Picker({
+  close,
+  only,
+  searchText,
+}: {
+  close?: () => void;
+  only?: string;
+  searchText?: string;
+}) {
+  const [localQuery, search] = useState(""),
     [filter, choose] = useState(only || "All");
+  const query = searchText ?? localQuery;
   const previewId = useStudio((s) => s.previewId),
     loading = useStudio((s) => s.previewLoading),
     failed = useStudio((s) => s.previewError);
@@ -31,17 +27,13 @@ export function Picker({ close, only }: { close?: () => void; only?: string }) {
   const favorites = useLibrary((s) => s.data.favorites);
   const loaded = useLibrary((s) => s.loaded);
   const list = [...catalog.values()];
-  const input = useRef<HTMLInputElement>(null);
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  const match = searchFor(query);
   const matches = (s: Sound) =>
     ((filter === "Offline" && saved[s.id]) ||
       filter === "All" ||
       filter === s.category ||
       (filter === "Favorites" && favorites.includes(s.id))) &&
-    (!terms.length ||
-      terms.every((term) =>
-        normalize([s.name, s.tags, s.category].join(" ")).includes(term),
-      ));
+    match.sound(s);
   const results = list.filter(matches);
   const groups = new Map<string, Sound[]>();
   for (const sound of results) {
@@ -64,28 +56,9 @@ export function Picker({ close, only }: { close?: () => void; only?: string }) {
           All 10 layers are in use. Remove one in Studio to add another.
         </small>
       )}
-      <div className="sound-search">
-        <Search size={17} aria-hidden="true" />
-        <input
-          ref={input}
-          type="search"
-          aria-label="Search sounds"
-          placeholder="Search sounds"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-        {query && (
-          <button
-            aria-label="Clear search"
-            onClick={() => {
-              search("");
-              input.current?.focus();
-            }}
-          >
-            <X size={16} />
-          </button>
-        )}
-      </div>
+      {searchText === undefined && (
+        <SearchField label="Search sounds" value={query} change={search} />
+      )}
       {!only && (
         <select
           aria-label="Sound category"
@@ -206,9 +179,9 @@ export function Picker({ close, only }: { close?: () => void; only?: string }) {
         {!results.length && (
           <div className="picker-empty">
             <p role="status">
-              {!terms.length && filter === "Offline"
+              {!query.trim() && filter === "Offline"
                 ? "No offline sounds yet."
-                : !terms.length && filter === "Favorites"
+                : !query.trim() && filter === "Favorites"
                   ? "No favorite sounds yet."
                   : "No matching sounds."}
             </p>
@@ -218,7 +191,7 @@ export function Picker({ close, only }: { close?: () => void; only?: string }) {
                 onClick={() => {
                   search("");
                   choose(only || "All");
-                  input.current?.focus();
+                  panel.current?.querySelector("input")?.focus();
                 }}
               >
                 Clear filters
