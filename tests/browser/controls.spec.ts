@@ -1,4 +1,4 @@
-import { joinToContinue } from "./account";
+import { saveAsGuest } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -19,11 +19,7 @@ test("clear from the player, undo and keep saved mixes after clearing and reload
   page,
   browserName,
 }) => {
-  await btn(page, "Save").click();
-  await joinToContinue(page);
-  await page.getByLabel("Mix name").fill("Quiet garden");
-  await btn(page, "Save mix").click();
-  await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
+  await saveAsGuest(page, "Quiet garden");
   if (browserName === "chromium") {
     await btn(page, "Play mix").click();
     await expect(btn(page, "Pause mix")).toBeVisible();

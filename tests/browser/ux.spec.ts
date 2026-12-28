@@ -1,4 +1,4 @@
-import { joinToContinue } from "./account";
+import { saveAsGuest } from "./account";
 import { expect, test, type Page } from "@playwright/test";
 
 const button = (page: Page, name: string) =>
@@ -146,11 +146,7 @@ test("saved actions stay together, notices clear and an open mixer can keep play
   browserName,
 }) => {
   await page.goto("/studio");
-  await button(page, "Save").click();
-  await joinToContinue(page);
-  await page.getByLabel("Mix name").fill("Evening rain");
-  await button(page, "Save mix").click();
-  await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
+  await saveAsGuest(page, "Evening rain");
   await page.getByRole("link", { name: "My Library" }).click();
   await expect(page.locator(".toast")).toHaveCount(0);
   const actions = page.locator(".mix-actions button");

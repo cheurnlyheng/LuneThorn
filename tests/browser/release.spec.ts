@@ -1,4 +1,4 @@
-import { joinToContinue } from "./account";
+import { saveAsGuest } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -6,15 +6,7 @@ test("a saved cover survives reload but stays out of public links", async ({
   page,
 }) => {
   await page.goto("/studio");
-  await btn(page, "Save").click();
-  await joinToContinue(page);
-  await page.getByLabel("Mix name").fill("Travel");
-  await page
-    .getByLabel("Cover image")
-    .setInputFiles("public/scenery/nighttrain.webp");
-  await btn(page, "Remove photo").waitFor();
-  await btn(page, "Save mix").click();
-  await page.getByText("Mix saved to My Library.").waitFor();
+  await saveAsGuest(page, "Travel", "public/scenery/nighttrain.webp");
   await page.reload();
   await expect(page.locator(".mix-heading .scene")).toHaveAttribute(
     "style",

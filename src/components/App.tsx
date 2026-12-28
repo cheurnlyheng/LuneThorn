@@ -14,12 +14,12 @@ import { Studio } from "../features/studio/Studio";
 import "../features/studio/studio.css";
 import { Footer } from "./Footer";
 import { Player } from "./Player";
-import { useStudio, restore, set, undo, notify } from "../stores/studio";
+import { useStudio, restore, set, undo } from "../stores/studio";
 import { Library, Shared } from "../features/Library";
 import { Account } from "../features/Account";
 import { boot, sync } from "../stores/sync";
-import { useLibrary, favorite, lib } from "../stores/library";
-import { takeResume } from "../features/accountAction";
+import { useLibrary } from "../stores/library";
+import { completeLibraryAction } from "../features/accountAction";
 import { Home, Relax } from "../features/Home";
 import "../features/home.css";
 import { refreshCatalog, useCollection } from "../stores/collection";
@@ -39,11 +39,7 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     set({ notice: "" });
-    const action = takeResume("favorite");
-    if (action?.kind === "favorite" && action.from === path) {
-      if (!lib().data.favorites.includes(action.id)) favorite(action.id);
-      notify(action.name + " is in your favorites.");
-    }
+    void completeLibraryAction(path);
   }, [path]);
   useEffect(() => {
     const refresh = () => {

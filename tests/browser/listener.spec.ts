@@ -1,4 +1,4 @@
-import { joinToContinue } from "./account";
+import { joinToContinue, saveAsGuest } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -29,11 +29,7 @@ test("find a sound without its accent, favorite it and add it from the library",
 test("after a reload update the same mix, save a copy and keep both versions", async ({
   page,
 }) => {
-  await tap(page, "Save");
-  await joinToContinue(page);
-  await page.getByLabel("Mix name").fill("Storm");
-  await tap(page, "Save mix");
-  await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
+  await saveAsGuest(page, "Storm");
   await page.reload();
   await tap(page, "Remove Forest wind");
   await tap(page, "Save");

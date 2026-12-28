@@ -43,9 +43,11 @@ export type Challenge = {
 export function PasswordFlow({
   flow,
   close,
+  beforeResetRedirect,
 }: {
   flow: Challenge;
   close: (message?: string) => void;
+  beforeResetRedirect: () => void;
 }) {
   const [address, setAddress] = useState(flow.email ?? "");
   const [sent, setSent] = useState(flow.kind === "verify");
@@ -98,7 +100,9 @@ export function PasswordFlow({
             ? "Verify " +
               address +
               " to add a Lunethorn password. You can still sign in with Google."
-            : "Enter your account email. If it’s registered, we’ll send a six-digit code."}
+            : flow.email
+              ? "We’ll send a six-digit code to your account email so you can reset your password."
+              : "Enter your account email. If it’s registered, we’ll send a six-digit code."}
         </p>
       )}
       {sent && (
@@ -137,6 +141,7 @@ export function PasswordFlow({
                 otp,
                 newPassword,
               });
+            beforeResetRedirect();
             location.replace("/profile?changed=1");
           });
         }}
@@ -149,6 +154,7 @@ export function PasswordFlow({
               type="email"
               maxLength={200}
               autoComplete="email"
+              readOnly={!!flow.email}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
             />
@@ -220,9 +226,11 @@ export function PasswordFlow({
 export function PasswordSettings({
   open,
   email,
+  recovery,
 }: {
   open: (flow: Challenge) => void;
   email: string;
+  recovery: boolean;
 }) {
   const [hasPassword, set] = useState<boolean | undefined>(
     hosted ? undefined : true,
@@ -240,11 +248,21 @@ export function PasswordSettings({
     );
   if (hasPassword === undefined) return null;
   return (
-    <button
-      className="soft"
-      onClick={() => open({ kind: hasPassword ? "change" : "set", email })}
-    >
-      {hasPassword ? "Change password" : "Set new password"}
-    </button>
+    <>
+      <button
+        className="soft"
+        onClick={() => open({ kind: hasPassword ? "change" : "set", email })}
+      >
+        {hasPassword ? "Change password" : "Set new password"}
+      </button>
+      {hasPassword && recovery && (
+        <button
+          className="accent"
+          onClick={() => open({ kind: "forgot", email })}
+        >
+          Forgot password?
+        </button>
+      )}
+    </>
   );
 }

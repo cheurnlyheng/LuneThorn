@@ -16,3 +16,21 @@ export async function joinToContinue(page: Page) {
   await expect(page).not.toHaveURL(/\/profile$/);
   return { email, password };
 }
+
+export async function saveAsGuest(page: Page, name: string, cover?: string) {
+  const button = (label: string) =>
+    page.getByRole("button", { name: label, exact: true });
+  await button("Rename mix").click();
+  await page.getByLabel("Mix name").fill(name);
+  if (cover) {
+    await page.getByLabel("Cover image").setInputFiles(cover);
+    await button("Remove photo").waitFor();
+  }
+  await button("Done").click();
+  await button("Save").click();
+  const account = await joinToContinue(page);
+  await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".mix-heading h1")).toHaveText(name);
+  return account;
+}

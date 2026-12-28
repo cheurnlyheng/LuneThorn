@@ -9,7 +9,7 @@ import {
 import { Dialog } from "../components/Dialog";
 import { go } from "../components/navigation";
 import {
-  beforeGoogle,
+  rememberForRedirect,
   destination,
   resumeAction,
   takeAccountAction,
@@ -141,6 +141,7 @@ export function Account({ cache }: { cache: string }) {
       {flow ? (
         <PasswordFlow
           flow={flow}
+          beforeResetRedirect={() => rememberForRedirect(action)}
           close={(message) => {
             open(undefined);
             tell(message ?? "");
@@ -158,7 +159,7 @@ export function Account({ cache }: { cache: string }) {
                     ? `Sign in or create an account to add “${action.name}” to your favorites.`
                     : action.kind === "copy"
                       ? "Sign in or create an account to save a copy of this shared mix."
-                      : "Sign in or create an account to save your mix. Your draft will be waiting in Studio."
+                      : `Sign in or create an account and we’ll save “${action.mix.name}” to My Library automatically.`
                   : hosted
                     ? "Save your mixes and favorites across devices. You can also listen as a guest."
                     : supabase
@@ -247,7 +248,7 @@ export function Account({ cache }: { cache: string }) {
                   onClick={() =>
                     void run(async () => {
                       const { url } = await api<{ url: string }>("google");
-                      beforeGoogle(action);
+                      rememberForRedirect(action);
                       location.assign(url);
                     })
                   }
@@ -260,7 +261,7 @@ export function Account({ cache }: { cache: string }) {
                   className="soft"
                   onClick={() =>
                     void run(async () => {
-                      beforeGoogle(action);
+                      rememberForRedirect(action);
                       const { error } = await supabase!.auth.signInWithOAuth({
                         provider: "google",
                         options: { redirectTo: location.origin + "/profile" },
@@ -280,6 +281,7 @@ export function Account({ cache }: { cache: string }) {
                 <PasswordSettings
                   key={owner}
                   email={email}
+                  recovery={options.recovery}
                   open={(flow) => {
                     open(flow);
                     tell("");
@@ -322,7 +324,11 @@ export function Account({ cache }: { cache: string }) {
       {action ? (
         <button
           className="accent"
-          onClick={() => go(destination(action), true)}
+          disabled={busy || !guest}
+          onClick={() => {
+            rememberForRedirect();
+            go(destination(action), true);
+          }}
         >
           Continue as guest
         </button>

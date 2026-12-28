@@ -1,4 +1,4 @@
-import { joinToContinue } from "./account";
+import { joinToContinue, saveAsGuest } from "./account";
 import { expect, test, type Page } from "@playwright/test";
 
 function button(page: Page, name: string) {
@@ -6,13 +6,6 @@ function button(page: Page, name: string) {
 }
 function nav(page: Page, name: string) {
   return page.getByRole("link", { name, exact: true }).click();
-}
-async function save(page: Page, name: string) {
-  await button(page, "Save").click();
-  await joinToContinue(page);
-  await page.getByLabel("Mix name").fill(name);
-  await button(page, "Save mix").click();
-  await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
 }
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
@@ -42,7 +35,7 @@ test("shared page lists layers in mix order before playback", async ({
 test("Undo restores unsaved edits and the original update target", async ({
   page,
 }) => {
-  await save(page, "Tea at dusk");
+  await saveAsGuest(page, "Tea at dusk");
   await button(page, "Mute Forest wind").click();
   await nav(page, "Home");
   await page
@@ -222,7 +215,7 @@ test.describe("touch layout", () => {
     page,
   }) => {
     const name = "A".repeat(90);
-    await save(page, name);
+    await saveAsGuest(page, name);
     for (const [width, height] of [
       [393, 852],
       [852, 393],

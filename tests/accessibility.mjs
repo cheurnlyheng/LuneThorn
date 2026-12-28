@@ -76,9 +76,11 @@ try {
       await page.getByLabel("Password", { exact: true }).fill(password);
       await page.getByLabel("Confirm password").fill(password);
       await button("Create account").click();
+      await page.getByText("Mix saved to My Library.").waitFor();
+      await button("Save").click();
       await page.getByLabel("Mix name").fill("Saved evening");
       await check("Save dialog");
-      await button("Save mix").click();
+      await button("Update mix").click();
       await page.getByText("Mix saved to My Library.").waitFor();
     }
   }

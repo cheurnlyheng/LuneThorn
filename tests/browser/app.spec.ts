@@ -1,4 +1,4 @@
-import { joinToContinue } from "./account";
+import { joinToContinue, saveAsGuest } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 import { icons } from "../../src/lib/icons";
 async function expectCurrentArtwork(page: Page) {
@@ -34,13 +34,6 @@ const openStudio = async (page: Page) => {
     page.getByRole("heading", { name: "Window storm" }),
   ).toBeVisible();
 };
-const save = async (page: Page, name: string) => {
-  await button(page, "Save").click();
-  await joinToContinue(page);
-  await page.getByLabel("Mix name").fill(name);
-  await button(page, "Save mix").click();
-  await expect(page.getByText("Mix saved to My Library.")).toBeVisible();
-};
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => {
     throw e;
@@ -53,7 +46,7 @@ test("app update preserves the library and downloaded recordings", async ({
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
-  await save(page, "Before update");
+  await saveAsGuest(page, "Before update");
   await nav(page, "My Library");
   await button(page, "Download mix").click();
   await expect(page.getByText(/layers · Offline ready/)).toBeVisible();
@@ -79,7 +72,7 @@ test("360px shell, ten scenes and navigation", async ({ page }) => {
   await button(page, "Edit Rooftop rain").click();
   await page.getByLabel("Pitch", { exact: true }).press("ArrowRight");
   await button(page, "Apply changes").click();
-  await save(page, "My rainy evening");
+  await saveAsGuest(page, "My rainy evening");
   await nav(page, "My Library");
   await expect(
     page.getByText("My rainy evening", { exact: true }).first(),
@@ -125,13 +118,7 @@ test("Studio sign-up preserves a draft and syncs it to a second device", async (
   browser,
 }) => {
   await openStudio(page);
-  await button(page, "Rename mix").click();
-  await page.getByLabel("Mix name").fill("Local draft");
-  await button(page, "Done").click();
-  await button(page, "Save").click();
-  const { email, password: pword } = await joinToContinue(page);
-  await expect(page.getByLabel("Mix name")).toHaveValue("Local draft");
-  await button(page, "Save mix").click();
+  const { email, password: pword } = await saveAsGuest(page, "Local draft");
   await nav(page, "Profile");
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   const second = await browser.newPage();
@@ -172,7 +159,7 @@ test("download all takes, request ranges, reopen offline and remove", async ({
     button(page, "Remove download Distant rumble Offline"),
   ).toBeVisible();
   await button(page, "Close").click();
-  await save(page, "Offline storm");
+  await saveAsGuest(page, "Offline storm");
   await context.setOffline(true);
   await page.reload();
   await expect(
@@ -338,7 +325,7 @@ test("all samples cached for an offline mix, offline playback and updates", asyn
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
-  await save(page, "Offline cabin");
+  await saveAsGuest(page, "Offline cabin");
   await nav(page, "My Library");
   await button(page, "Download mix").click();
   await expect(page.getByText(/layers · Offline ready/)).toBeVisible();

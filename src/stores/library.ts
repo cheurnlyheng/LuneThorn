@@ -53,26 +53,32 @@ export async function loadLibrary() {
   }
 }
 export async function updateLibrary(data: Library) {
-  const { owner } = lib();
+  const { owner, data: previous } = lib();
   patch({ data });
   try {
     await write("lib:" + owner, data);
     if (owner !== "guest") void sync();
     return true;
   } catch {
-    patch({ status: "Storage unavailable" });
+    if (lib().owner === owner && lib().data === data)
+      patch({ status: "Storage unavailable", data: previous });
     return false;
   }
 }
 export async function saveMix(mix: Mix, id?: string) {
-  if (!lib().loaded || lib().owner === "guest") return;
-  if (await updateLibrary(save(lib().data, mix, id)))
-    notify("Mix saved to My Library.");
+  if (!lib().loaded || lib().owner === "guest") return false;
+  const saved = await updateLibrary(save(lib().data, mix, id));
+  notify(
+    saved
+      ? "Mix saved to My Library."
+      : "Couldn’t save this mix. Check device storage and try again.",
+  );
+  return saved;
 }
 export function favorite(id: string) {
   const { data, loaded, owner } = lib();
   if (!loaded || owner === "guest") return;
-  void updateLibrary({
+  return updateLibrary({
     ...data,
     favorites: data.favorites.includes(id)
       ? data.favorites.filter((s) => s !== id)
