@@ -25,9 +25,21 @@ test("recorded clips have versioned URLs and exact offline sizes", () => {
     });
   }
 });
+test("new ambience loops continuously and each foley event has three takes", () => {
+  for (const id of ["cat-purr", "bamboo-leaves", "courtyard-fountain"]) {
+    expect(catalog.get(id)).toMatchObject({ event: false, version: 3 });
+  }
+  for (const id of ["pen-strokes", "timber-creaks"]) {
+    expect(catalog.get(id)).toMatchObject({ event: true, version: 3 });
+    expect(new Set(catalog.get(id)?.files).size).toBe(3);
+  }
+  expect(catalog.get("window-rain")?.version).toBe(3);
+  expect(catalog.get("ocean-waves")?.version).toBe(2);
+  expect(catalog.get("pink-noise")?.version).toBe(1);
+});
 test("catalog and scene references", () => {
-  expect(catalog.size).toBe(60);
-  expect(builtins.length).toBe(60);
+  expect(catalog.size).toBe(65);
+  expect(builtins.length).toBe(catalog.size);
   expect(scenes.length).toBe(10);
   for (const scene of scenes) {
     const copy = asMix(scene);

@@ -22,6 +22,18 @@ for (const s of builtins) {
     total += b.length;
     assert(pcm.length >= 16000 && pcm.length <= 16000 * 60, url);
     if (s.event) assert.equal(seam, 0, url);
+    if (s.version === 3) {
+      assert(peak < 0.36, "Unexpected peak in " + url);
+      if (!s.event) {
+        // Compare the join to the ordinary sample-to-sample changes in this loop.
+        let energy = 0;
+        for (let j = 1; j < pcm.length; j++) {
+          energy += (pcm[j] - pcm[j - 1]) ** 2;
+        }
+        const step = Math.sqrt(energy / (pcm.length - 1)) / 32768;
+        assert(seam < 5 * step, "Abrupt loop join in " + url);
+      }
+    }
     assert(rms > 0.015 && peak < 0.72 && seam < 0.32, "Check " + url);
     rows.push(
       [

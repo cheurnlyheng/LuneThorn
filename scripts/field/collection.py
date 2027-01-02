@@ -1,23 +1,38 @@
-"""Lunethorn collection v2. Run from the repository with Python, NumPy, SciPy and FFmpeg."""
+"""Lunethorn field collection. Run with Python, NumPy, SciPy and FFmpeg."""
 import numpy as np
+from scipy import signal
 from master import events, loop, manifest, HZ
+from textures import new_textures
+
+
+def soften(hz, q, db):
+    """Blend a narrow cut with the original so the resonance is still present."""
+    b, a = signal.iirnotch(hz, q, fs=HZ)
+    dry = 10 ** (-db / 20)
+    return lambda x: dry * x + (1 - dry) * signal.filtfilt(b, a, x)
 
 
 # Layer tuples contain gain, Freesound ID, start seconds, optional playback
 # ratio and band edges in Hz. Vary periods so scenes don't repeat in lockstep.
 def weather():
-    loop("window-rain", 41, [(1, 845591, 39, 1, 95, 7100)], .043, 5)
-    loop("rooftop-rain", 37, [(1, 527499, 10, 1, 60, 5900)])
+    loop("window-rain", 41, [(1, 845591, 39, 1, 95, 7100),
+                             (.58, 192441, 9, 1, 140, 5300)], .043, 5, soften(325, 2, 5))
+    loop("rooftop-rain", 37, [(1, 527499, 10, 1, 60, 5200),
+                              (.45, 845591, 144, 1, 115, 1800)], .043)
     loop("tent-rain", 31, [(1, 817155, 13)])
     loop("tropical-rain", 25, [(1, 503167, 1)])
-    loop("light-drizzle", 23, [(1, 192441, 52, 1, 90, 6300)], .034)
-    loop("forest-rain", 43, [(1, 523391, 14)], .042)
+    loop("light-drizzle", 23, [(1, 192441, 52, 1, 130, 6000)], .034)
+    loop("forest-rain", 43, [(1, 523391, 14, 1, 96, 6700)], .042)
     loop("car-roof-rain", 27, [(1, 344460, 1.4)])
-    loop("glasshouse-rain", 39, [(1, 243781, 15, 1, 100, 6900)], .038)
+    # Thin exterior patter, with the rattly window recording high-passed.
+    loop("glasshouse-rain", 39, [(1, 523391, 4, 1, 160, 6800),
+                                 (.64, 192441, 36, 1, 320, 7200),
+                                 (.43, 243781, 15, 1, 720, 5300)], .038)
     loop("forest-wind", 33, [(1, 530908, 2, 1, 100, 5200)], .032, 4)
     loop("window-draft", 35, [(1, 836283, 86, 1, 65, 3000)], .04)
     loop("gentle-breeze", 29, [(1, 530908, 8, .85, 130, 4500)], .032)
-    loop("winter-wind", 26, [(1, 534353, 1, .91, 68, 3900)], .036)
+    loop("winter-wind", 26, [(1, 534353, 1, .91, 68, 2400),
+                             (.65, 836283, 73, 1, 90, 2600)], .036)
     loop("coastal-wind", 43, [(1, 659004, 8, 1, 85, 6000)], .04)
     events("wind-gust", 6, [(836283, 33), (836283, 58), (836283, 122)],
            .046, 65, 4200, 1.4, 1.8)
@@ -45,24 +60,26 @@ def thunder():
 
 
 def water_and_fire():
-    loop("fireplace", 29, [(1, 459393, 3, 1, 75, 6800), (.48, 813328, 2)], .037)
-    loop("campfire", 37, [(1, 637524, 114, 1, 85, 6900)], .039)
-    loop("glowing-embers", 27, [(1, 181563, 6.5, .83, 75, 4900)], .033)
-    loop("candle-crackle", 31, [(1, 622854, 33, 1, 120, 5200)], .03)
+    loop("fireplace", 29, [(1, 459393, 3, 1, 90, 5900),
+                           (.42, 813328, 2, 1, 100, 4200)], .037)
+    loop("campfire", 37, [(1, 637524, 114, 1, 115, 6200)], .039)
+    loop("glowing-embers", 27, [(1, 181563, 6.5, .83, 115, 4600)], .033)
+    loop("candle-crackle", 31, [(1, 622854, 33, 1, 185, 4800)], .03)
     events("log-pop", 1.2, [(459393, 5.32), (459393, 14.03), (459393, 24.96)],
            .034, 95, 6500, .08, .61)
     loop("ocean-waves", 41, [(1, 581444, 2)], .046, 4)
     loop("woodland-stream", 37, [(1, 635442, 9)], .041)
     loop("waterfall", 24, [(1, 565737, 1.2)])
     loop("lake-shore", 39, [(1, 523392, 27)])
-    loop("underwater-hush", 21, [(1, 705058, 1, .86, 55, 950)], .038)
+    loop("underwater-hush", 21, [(1, 705058, 1, .86, 76, 1250)], .038)
     events("cavern-drip", 1.8, [(496306, 22.22, .78), (496306, 13.92, .71),
                                (496306, 17.24, .85)], .028, 140, 5800,
            echoes=((.038, .16), (.061, .11), (.092, .08), (.145, .04)))
 
 
 def wildlife():
-    loop("crickets", 37, [(1, 704381, 21, 1, 650, 7500)], .021)
+    loop("crickets", 37, [(1, 704381, 21, 1, 650, 7000),
+                          (.43, 704381, 70, .88, 500, 5800)], .019)
     loop("summer-cicadas", 31, [(1, 320113, 3, 1, 350, 7400)], .021)
     loop("frog-chorus", 41, [(1, 265107, 12, 1, 140, 6200)], .033)
     events("night-owl", 2.3, [(871239, 1.65), (871239, 33.75), (871239, 3.28)],
@@ -77,15 +94,17 @@ def human_spaces():
     loop("distant-traffic", 35, [(1, 637857, 93, 1, 52, 1700)])
     loop("city-rooftop", 41, [(1, 371261, 10)])
     loop("quiet-street", 29, [(1, 511762, 10, 1, 70, 5600)], .036)
-    loop("library-hush", 37, [(1, 686442, 27, 1, 55, 3300)], .036)
+    loop("library-hush", 37, [(1, 686442, 20, 1, 80, 2550)], .036,
+         shape=soften(148, 5, 6))
     # Layer non-aligned crowd recordings to push individual voices into the room tone.
     loop("cafe-murmur", 25, [(1, 509950, 1, 1, 130, 3600),
                              (.74, 437461, 57, .97, 160, 3000)], .034, 2)
-    loop("tavern-chatter", 23, [(1, 828867, 8.6, .88, 100, 2400),
-                                (.66, 455732, 8.9, .82, 100, 1500)], .037, 2)
-    loop("simmering-kettle", 33, [(1, 678060, 74, 1, 90, 5200)], .038)
-    loop("night-train", 43, [(1, 576962, 13, 1, 43, 5200)])
-    loop("airplane-cabin", 29, [(1, 456092, 19, 1, 55, 5100)])
+    loop("tavern-chatter", 23, [(1, 828867, 8.6, .88, 100, 2100),
+                                (.83, 455732, 8.9, .82, 100, 1700)], .037, 2)
+    loop("simmering-kettle", 33, [(1, 678060, 74, 1, 155, 6100)], .038)
+    loop("night-train", 43, [(1, 576962, 13, 1, 65, 5200)], shape=soften(45, 3, 6))
+    loop("airplane-cabin", 29, [(1, 456092, 19, 1, 55, 5100)],
+         shape=soften(299, 7, 12))
     loop("car-interior", 37, [(1, 744444, 6, 1, 48, 5300)])
     loop("clock-ticking", 24, [(1, 813355, 9.35, 1, 200, 4800)], .025, .25)
     events("page-turn", 1.4, [(196577, 1.77), (196577, 3.44), (196577, 28.55)],
@@ -106,8 +125,8 @@ def breathing(x):
 
 def fantasy():
     # Sound design from field recordings, without a pitched oscillator or score.
-    loop("dragon-breath", 30, [(1, 836283, 38, .56, 36, 900),
-                               (.36, 459393, 9, .55, 65, 1300)], .047, shape=breathing)
+    loop("dragon-breath", 30, [(1, 836283, 38, .56, 70, 1450),
+                               (.35, 530908, 4, .68, 140, 1900)], .047, shape=breathing)
     loop("enchanted-grove", 35, [(1, 530908, 6, .73, 90, 4200),
                                  (.42, 705058, 2, .5, 155, 2600),
                                  (.14, 437337, 20, .53, 280, 3600)], .036)
@@ -125,4 +144,5 @@ if __name__ == "__main__":
     wildlife()
     human_spaces()
     fantasy()
+    new_textures()
     manifest()

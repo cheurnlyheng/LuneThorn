@@ -56,6 +56,7 @@ export const scenes = [
     ["Campfire", 44, { pan: 28, distance: 14, fadeIn: 0.8 }],
     ["Clock ticking", 15, { pan: -32, environment: "indoors", fadeIn: 1.6 }],
     ["Page turn", 26, { pan: 12, gap: [12, 32] }],
+    ["Pen strokes", 20, { pan: -14, gap: [6, 21] }],
   ),
   scene(
     "tower",
@@ -84,6 +85,7 @@ export const scenes = [
     ["Woodland stream", 59, { pan: -22 }],
     ["Forest wind", 55, { pan: 21, fadeIn: 0.45 }],
     ["Waterfall", 34, { distance: 47, fadeIn: 1.4 }],
+    ["Bamboo leaves", 23, { pan: -31, fadeIn: 1.8 }],
     ["Summer cicadas", 16, { pan: 34, fadeIn: 2 }],
     ["Dawn birds", 32, { pan: 17, gap: [7, 24] }],
   ),

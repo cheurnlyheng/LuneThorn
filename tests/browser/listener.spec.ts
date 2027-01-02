@@ -1,4 +1,5 @@
 import { joinToContinue, saveAsGuest } from "./account";
+import { builtins } from "../../src/lib/catalog";
 import { test, expect, type Page } from "@playwright/test";
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -61,7 +62,7 @@ test("browse by headings then narrow results and clear search without losing cat
   await tap(page, "Add");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { level: 3 })).toHaveCount(12);
-  await expect(dialog.locator(".sound-row")).toHaveCount(60);
+  await expect(dialog.locator(".sound-row")).toHaveCount(builtins.length);
   await page.getByLabel("Sound category").last().selectOption("Thunder");
   await expect(dialog.getByRole("heading", { level: 3 })).toHaveCount(1);
   await expect(section(page, "Thunder")).toBeVisible();

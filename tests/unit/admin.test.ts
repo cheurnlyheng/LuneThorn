@@ -1,4 +1,5 @@
 import { test, expect } from "vitest";
+import { builtins } from "../../src/lib/catalog";
 import {
   dispatch,
   type Repository,
@@ -79,7 +80,7 @@ test("owner controls a complete private upload and publication lifecycle", async
   await call("admin/publish", { id });
   const catalog = (await call("catalog", {}, null)) as Catalog;
   expect(JSON.stringify(catalog)).not.toContain("private-master");
-  expect(catalog.sounds).toHaveLength(61);
+  expect(catalog.sounds).toHaveLength(builtins.length + 1);
   expect((await mediaFile(db, media, key, null))?.length).toBe(1200);
   await call("admin/preset", {
     ...starter,

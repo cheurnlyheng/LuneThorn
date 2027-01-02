@@ -1,4 +1,4 @@
-import { fieldBytes } from "./fieldBytes.ts";
+import { fieldBytes, version3 } from "./fieldBytes.ts";
 
 export const families = {
   Rain: [
@@ -27,6 +27,7 @@ export const families = {
     "Gentle breeze",
     "Winter wind",
     "Coastal wind",
+    "Bamboo leaves",
     "*Wind gust",
   ],
   Fire: [
@@ -42,12 +43,14 @@ export const families = {
     "Waterfall",
     "Lake shore",
     "Underwater hush",
+    "Courtyard fountain",
     "*Cavern drip",
   ],
   Wildlife: [
     "Crickets",
     "Summer cicadas",
     "Frog chorus",
+    "Cat purr",
     "*Night owl",
     "*Dawn birds",
     "*Raven call",
@@ -60,7 +63,13 @@ export const families = {
     "Simmering kettle",
   ],
   Transport: ["Night train", "Airplane cabin", "Car interior"],
-  Objects: ["Clock ticking", "*Page turn", "*Wind chimes"],
+  Objects: [
+    "Clock ticking",
+    "*Page turn",
+    "*Pen strokes",
+    "*Timber creaks",
+    "*Wind chimes",
+  ],
   Fantasy: ["Dragon breath", "Enchanted grove", "Crystal hum", "*Fairy bells"],
   Noise: ["White noise", "Pink noise", "Brown noise", "Green noise"],
 };
@@ -90,7 +99,7 @@ export const builtins: Sound[] = Object.entries(families).flatMap(
       const name = n.replace("*", ""),
         id = slug(name),
         event = n.startsWith("*"),
-        version = category === "Noise" ? 1 : 2,
+        version = category === "Noise" ? 1 : version3.has(id) ? 3 : 2,
         sizes = version === 1 ? [384000] : fieldBytes[id];
       if (sizes?.length !== (event ? 3 : 1))
         throw Error("Missing delivery metadata for " + id);

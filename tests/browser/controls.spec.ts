@@ -1,4 +1,5 @@
 import { saveAsGuest } from "./account";
+import { builtins } from "../../src/lib/catalog";
 import { test, expect, type Page } from "@playwright/test";
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -132,7 +133,7 @@ test.describe("Studio listening", () => {
     await btn(page, "Add").click();
     const dialog = page.getByRole("dialog");
     const rows = dialog.locator(".sound-row");
-    await expect(rows).toHaveCount(60);
+    await expect(rows).toHaveCount(builtins.length);
     const original = await draft(page);
     for (const row of await rows.all()) {
       const play = row.getByRole("button", { name: /^Preview / });
