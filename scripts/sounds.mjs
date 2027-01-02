@@ -1,4 +1,10 @@
-import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  writeFileSync,
+  readFileSync,
+} from "node:fs";
 import { builtins } from "../src/lib/catalog.ts";
 import { fieldBytes } from "../src/lib/fieldBytes.ts";
 import { rate as hz } from "../src/audio/wav.ts";
@@ -51,6 +57,13 @@ function noise(id) {
 }
 
 mkdirSync("public/sounds", { recursive: true });
+// A cached app and the hosted catalog may switch releases at different times.
+// Serve both generations on demand. The offline shell excludes /sounds/.
+const current = new Set(builtins.flatMap((s) => s.files));
+for (const file of readdirSync("assets/delivery")) {
+  if (/-[23]-\d+\.pcm$/.test(file) && !current.has("/sounds/" + file))
+    copyFileSync("assets/delivery/" + file, "public/sounds/" + file);
+}
 for (const s of builtins) {
   for (const [i, url] of s.files.entries()) {
     const bytes =
