@@ -1,6 +1,8 @@
 import { joinToContinue, saveAsGuest } from "./account";
 import { test, expect, type Page } from "@playwright/test";
 import { icons } from "../../src/lib/icons";
+import { scenes } from "../../src/lib/presets";
+import { sound } from "../../src/lib/catalog";
 async function expectCurrentArtwork(page: Page) {
   const url = new URL(icons[512], page.url());
   expect(url.searchParams.get("v")).toMatch(/^[a-f0-9]{12}$/);
@@ -239,21 +241,25 @@ test("a single active set of audio sources across routes, crossfade and relax", 
     };
   });
   const count = () => page.evaluate(() => Reflect.get(window, "liveLoops"));
+  const loops = (art: string) =>
+    scenes
+      .find((scene) => scene.art === art)!
+      .layers.filter((layer) => !sound(layer.soundId).event).length;
   await page.goto("/");
   await button(page, "Play The Witch’s Library").click();
-  await expect.poll(count).toBe(2);
+  await expect.poll(count).toBe(loops("library"));
   await nav(page, "Studio");
   await nav(page, "My Library");
   await nav(page, "Home");
-  await expect.poll(count).toBe(2);
-  await button(page, "Play The Sleeping Dragon").click();
-  await expect.poll(count).toBe(3);
+  await expect.poll(count).toBe(loops("library"));
+  await button(page, "Play Midnight at the Wizard’s Tower").click();
+  await expect.poll(count).toBe(loops("tower"));
   await button(page, "Relaxation view").click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await button(page, "Exit relaxation").click();
   await nav(page, "Studio");
   await button(page, "Undo mix").click();
-  await expect.poll(count).toBe(2);
+  await expect.poll(count).toBe(loops("library"));
   await button(page, "Pause").click();
   await expect(button(page, "Play")).toBeVisible();
 });

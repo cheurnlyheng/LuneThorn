@@ -1,5 +1,6 @@
 import { saveAsGuest } from "./account";
 import { expect, test, type Page } from "@playwright/test";
+import { scenes } from "../../src/lib/presets";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -21,9 +22,13 @@ test("the illustrated home page reopens offline and random scene playback carrie
     await expect(page.locator(".player strong")).toHaveText(
       await active.innerText(),
     );
+    const title = await active.innerText();
+    const selected = scenes.find((scene) => scene.name === title)!;
     await button(page, "Open Studio").click();
     await expect(button(page, "Pause")).toBeVisible();
-    await expect(page.locator("article.layer")).toHaveCount(3);
+    await expect(page.locator("article.layer")).toHaveCount(
+      selected.layers.length,
+    );
     await button(page, "Pause").click();
     await page.getByRole("link", { name: "Home", exact: true }).click();
   }
